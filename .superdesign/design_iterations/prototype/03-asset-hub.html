@@ -300,6 +300,125 @@
       margin-top: 2px;
     }
 
+    /* ===== List View ===== */
+    .asset-grid.list-view {
+      grid-template-columns: 1fr;
+      gap: var(--space-1);
+    }
+    .asset-grid.list-view .asset-card {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+    }
+    .asset-grid.list-view .asset-card:hover { transform: none; }
+    .asset-grid.list-view .asset-thumb {
+      width: 56px;
+      height: 40px;
+      aspect-ratio: unset;
+      flex-shrink: 0;
+      border-radius: var(--radius-sm);
+    }
+    .asset-grid.list-view .asset-thumb-bg { border-radius: var(--radius-sm); }
+    .asset-grid.list-view .asset-info {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      padding: 0;
+      min-width: 0;
+    }
+    .asset-grid.list-view .asset-name { flex: 1; min-width: 0; }
+    .asset-grid.list-view .asset-meta { margin-top: 0; min-width: 80px; }
+    .asset-grid.list-view .asset-size-col {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      min-width: 72px;
+      text-align: right;
+    }
+    .asset-grid.list-view .asset-badge {
+      position: static;
+      background: var(--bg-elevated);
+      color: var(--text-tertiary);
+      border-radius: var(--radius-sm);
+    }
+    .asset-grid.list-view .asset-play-btn { display: none; }
+    .asset-grid.list-view .asset-hover-actions { border-radius: var(--radius-sm); }
+    .asset-grid.list-view .audio-thumb { border-radius: var(--radius-sm); }
+
+    /* ===== Empty State ===== */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-3);
+      padding: 80px var(--space-5);
+      color: var(--text-tertiary);
+      text-align: center;
+    }
+    .empty-state svg { opacity: 0.3; }
+    .empty-state-title {
+      font-size: var(--text-md);
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .empty-state-desc { font-size: var(--text-sm); }
+
+    /* ===== Count Badge ===== */
+    .filter-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      background: rgba(255,255,255,0.15);
+      border-radius: var(--radius-full);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .filter-btn:not(.active) .filter-count {
+      background: var(--bg-panel);
+      color: var(--text-tertiary);
+    }
+
+    /* ===== Action Feedback ===== */
+    @keyframes btn-pulse {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(0.9); }
+      70%  { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .btn-feedback { animation: btn-pulse 0.3s var(--ease-out) forwards; }
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes toast-out {
+      from { opacity: 1; transform: translateY(0); }
+      to   { opacity: 0; transform: translateY(-8px); }
+    }
+    .action-toast {
+      position: fixed;
+      bottom: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-lg);
+      z-index: 999;
+      animation: toast-in 0.2s ease forwards;
+      pointer-events: none;
+    }
+    .action-toast.hide { animation: toast-out 0.2s ease forwards; }
+
     /* ===== Preview Panel ===== */
     .preview-panel {
       width: 320px;
@@ -433,22 +552,22 @@
             <input type="text" placeholder="搜索素材..." class="input">
           </div>
           <div class="filter-group">
-            <button class="filter-btn active">全部</button>
-            <button class="filter-btn">
+            <button class="filter-btn active" data-filter="all">全部 <span class="filter-count" id="count-all">0</span></button>
+            <button class="filter-btn" data-filter="image">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-              图片
+              图片 <span class="filter-count" id="count-image">0</span>
             </button>
-            <button class="filter-btn">
+            <button class="filter-btn" data-filter="video">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-              视频
+              视频 <span class="filter-count" id="count-video">0</span>
             </button>
-            <button class="filter-btn">
+            <button class="filter-btn" data-filter="audio">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-              音频
+              音频 <span class="filter-count" id="count-audio">0</span>
             </button>
-            <button class="filter-btn">
+            <button class="filter-btn" data-filter="doc">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-              文档
+              文档 <span class="filter-count" id="count-doc">0</span>
             </button>
           </div>
           <div class="toolbar-sep"></div>
@@ -459,10 +578,10 @@
             <option>名称排序</option>
           </select>
           <div class="view-toggle">
-            <button class="view-btn active">
+            <button class="view-btn active" data-view="grid">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             </button>
-            <button class="view-btn">
+            <button class="view-btn" data-view="list">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
             </button>
           </div>
@@ -483,33 +602,29 @@
       <div class="preview-panel">
         <div class="preview-header">素材详情</div>
         <div class="preview-image">
-          <div class="preview-image-bg" style="background: linear-gradient(135deg, #6366F1 0%, #A855F7 50%, #EC4899 100%);"></div>
+          <div class="preview-image-bg" id="previewBg" style="background: linear-gradient(135deg, #6366F1 0%, #A855F7 50%, #EC4899 100%);"></div>
         </div>
         <div class="preview-details">
-          <div class="preview-filename">sunset_beach_001.png</div>
+          <div class="preview-filename" id="previewName">日落海滩</div>
           <div class="detail-row">
             <span class="detail-label">类型</span>
-            <span class="detail-value">PNG 图片</span>
+            <span class="detail-value" id="previewType">PNG 图片</span>
           </div>
           <div class="detail-row">
-            <span class="detail-label">尺寸</span>
-            <span class="detail-value">1920 x 1080</span>
+            <span class="detail-label" id="previewDimLabel">尺寸</span>
+            <span class="detail-value" id="previewDim">1920 x 1080</span>
           </div>
           <div class="detail-row">
             <span class="detail-label">文件大小</span>
-            <span class="detail-value">2.4 MB</span>
+            <span class="detail-value" id="previewSize">2.4 MB</span>
           </div>
           <div class="detail-row">
             <span class="detail-label">创建日期</span>
-            <span class="detail-value">2026-04-02</span>
-          </div>
-          <div class="detail-row">
-            <span class="detail-label">修改日期</span>
-            <span class="detail-value">2026-04-03</span>
+            <span class="detail-value" id="previewDate">2026-04-02</span>
           </div>
           <div style="display: flex; flex-direction: column; gap: var(--space-2);">
             <span class="detail-label">标签</span>
-            <div class="preview-tags">
+            <div class="preview-tags" id="previewTags">
               <span class="preview-tag">风景</span>
               <span class="preview-tag">海滩</span>
               <span class="preview-tag">AI 生成</span>
@@ -518,15 +633,15 @@
           </div>
         </div>
         <div class="preview-actions">
-          <button class="btn btn-secondary btn-sm">
+          <button class="btn btn-secondary btn-sm" id="btnDownload" onclick="handleAction(this,'下载完成')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             下载
           </button>
-          <button class="btn btn-secondary btn-sm">
+          <button class="btn btn-secondary btn-sm" id="btnEdit" onclick="handleAction(this,'已打开编辑器')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             编辑
           </button>
-          <button class="btn btn-danger btn-sm">
+          <button class="btn btn-danger btn-sm" id="btnDelete" onclick="handleAction(this,'已移至回收站')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             删除
           </button>
@@ -560,40 +675,134 @@
 </div>
 
 <script>
-  // Asset data
+  // ===== Asset Data =====
   const assets = [
-    { name: '日落海滩', type: 'image', ext: 'PNG', size: '1920x1080', grad: 'linear-gradient(135deg, #6366F1, #A855F7, #EC4899)', selected: true },
-    { name: '城市夜景', type: 'image', ext: 'JPG', size: '2560x1440', grad: 'linear-gradient(135deg, #1E3A5F, #2E5D8A, #4A90D9)' },
-    { name: '产品宣传片', type: 'video', ext: 'MP4', duration: '2:34', grad: 'linear-gradient(135deg, #0F766E, #14B8A6, #5EEAD4)' },
-    { name: '森林晨雾', type: 'image', ext: 'PNG', size: '3840x2160', grad: 'linear-gradient(135deg, #166534, #22C55E, #86EFAC)' },
-    { name: '背景音乐01', type: 'audio', ext: 'WAV', duration: '3:42', grad: 'linear-gradient(135deg, #7C3AED, #A78BFA)' },
-    { name: '角色动画', type: 'video', ext: 'MOV', duration: '0:15', grad: 'linear-gradient(135deg, #B45309, #F59E0B, #FDE68A)' },
-    { name: '抽象纹理', type: 'image', ext: 'PNG', size: '1024x1024', grad: 'linear-gradient(135deg, #DC2626, #F87171, #FCA5A5)' },
-    { name: '环境音效', type: 'audio', ext: 'MP3', duration: '1:08', grad: 'linear-gradient(135deg, #0369A1, #38BDF8)' },
-    { name: '品牌标志', type: 'image', ext: 'SVG', size: '512x512', grad: 'linear-gradient(135deg, #6366F1, #818CF8)' },
-    { name: '转场特效', type: 'video', ext: 'MP4', duration: '0:05', grad: 'linear-gradient(135deg, #A21CAF, #E879F9, #F0ABFC)' },
-    { name: '水彩背景', type: 'image', ext: 'PNG', size: '1920x1080', grad: 'linear-gradient(135deg, #EA580C, #FB923C, #FDBA74)' },
-    { name: '旁白录音', type: 'audio', ext: 'WAV', duration: '5:20', grad: 'linear-gradient(135deg, #4338CA, #6366F1)' },
+    {
+      name: '日落海滩', type: 'image', ext: 'PNG', size: '1920x1080',
+      grad: 'linear-gradient(135deg, #6366F1, #A855F7, #EC4899)',
+      fileSize: '2.4 MB', date: '2026-04-02',
+      tags: ['风景', '海滩', 'AI 生成', '4K'],
+      selected: true
+    },
+    {
+      name: '城市夜景', type: 'image', ext: 'JPG', size: '2560x1440',
+      grad: 'linear-gradient(135deg, #1E3A5F, #2E5D8A, #4A90D9)',
+      fileSize: '5.1 MB', date: '2026-04-01',
+      tags: ['城市', '夜景', 'HDR']
+    },
+    {
+      name: '产品宣传片', type: 'video', ext: 'MP4', duration: '2:34',
+      grad: 'linear-gradient(135deg, #0F766E, #14B8A6, #5EEAD4)',
+      fileSize: '128 MB', date: '2026-03-30',
+      tags: ['产品', '宣传', '4K', 'AI 生成']
+    },
+    {
+      name: '森林晨雾', type: 'image', ext: 'PNG', size: '3840x2160',
+      grad: 'linear-gradient(135deg, #166534, #22C55E, #86EFAC)',
+      fileSize: '8.7 MB', date: '2026-03-28',
+      tags: ['自然', '森林', '晨雾', '4K']
+    },
+    {
+      name: '背景音乐01', type: 'audio', ext: 'WAV', duration: '3:42',
+      grad: 'linear-gradient(135deg, #7C3AED, #A78BFA)',
+      fileSize: '38 MB', date: '2026-03-25',
+      tags: ['背景乐', '氛围', 'AI 生成']
+    },
+    {
+      name: '角色动画', type: 'video', ext: 'MOV', duration: '0:15',
+      grad: 'linear-gradient(135deg, #B45309, #F59E0B, #FDE68A)',
+      fileSize: '22 MB', date: '2026-03-24',
+      tags: ['动画', '角色', 'AI 生成']
+    },
+    {
+      name: '抽象纹理', type: 'image', ext: 'PNG', size: '1024x1024',
+      grad: 'linear-gradient(135deg, #DC2626, #F87171, #FCA5A5)',
+      fileSize: '1.2 MB', date: '2026-03-22',
+      tags: ['纹理', '抽象', 'AI 生成']
+    },
+    {
+      name: '环境音效', type: 'audio', ext: 'MP3', duration: '1:08',
+      grad: 'linear-gradient(135deg, #0369A1, #38BDF8)',
+      fileSize: '5.3 MB', date: '2026-03-20',
+      tags: ['音效', '环境', '自然']
+    },
+    {
+      name: '品牌标志', type: 'image', ext: 'SVG', size: '512x512',
+      grad: 'linear-gradient(135deg, #6366F1, #818CF8)',
+      fileSize: '0.08 MB', date: '2026-03-18',
+      tags: ['品牌', '矢量', 'Logo']
+    },
+    {
+      name: '转场特效', type: 'video', ext: 'MP4', duration: '0:05',
+      grad: 'linear-gradient(135deg, #A21CAF, #E879F9, #F0ABFC)',
+      fileSize: '4.6 MB', date: '2026-03-15',
+      tags: ['转场', '特效', 'AI 生成']
+    },
+    {
+      name: '水彩背景', type: 'image', ext: 'PNG', size: '1920x1080',
+      grad: 'linear-gradient(135deg, #EA580C, #FB923C, #FDBA74)',
+      fileSize: '3.9 MB', date: '2026-03-12',
+      tags: ['水彩', '背景', 'AI 生成']
+    },
+    {
+      name: '旁白录音', type: 'audio', ext: 'WAV', duration: '5:20',
+      grad: 'linear-gradient(135deg, #4338CA, #6366F1)',
+      fileSize: '56 MB', date: '2026-03-10',
+      tags: ['旁白', '人声', '录音']
+    },
   ];
 
+  // ===== State =====
+  let currentFilter = 'all';
+  let currentView   = 'grid';
+  let selectedIndex = 0;
+
+  // ===== SVG helpers =====
   const hoverSvg = {
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
-    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
-    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    edit:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+    trash:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
   };
 
+  // ===== Audio wave =====
   function buildAudioWave(color) {
     const heights = [8, 16, 24, 12, 20, 28, 14, 22, 10, 18, 26, 15, 20, 12, 24, 8, 18, 22];
-    return `<div class="audio-wave" style="color:${color}">${heights.map(h =>
-      `<span style="height:${h}px"></span>`).join('')}</div>`;
+    return `<div class="audio-wave" style="color:${color}">${
+      heights.map(h => `<span style="height:${h}px"></span>`).join('')
+    }</div>`;
   }
 
+  // ===== Filtered assets =====
+  function getFiltered() {
+    if (currentFilter === 'all') return assets;
+    if (currentFilter === 'doc')  return [];
+    return assets.filter(a => a.type === currentFilter);
+  }
+
+  // ===== Render =====
   function renderGrid() {
-    const grid = document.getElementById('assetGrid');
-    grid.innerHTML = assets.map((a, i) => {
+    const grid     = document.getElementById('assetGrid');
+    const filtered = getFiltered();
+
+    grid.className = currentView === 'list' ? 'asset-grid list-view' : 'asset-grid';
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+          <div class="empty-state-title">暂无此类型素材</div>
+          <div class="empty-state-desc">上传素材或切换其他分类</div>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map((a, visIdx) => {
+      const origIdx    = assets.indexOf(a);
+      const isSelected = origIdx === selectedIndex;
       let thumbContent = '';
-      const colors = a.grad.match(/#[0-9A-Fa-f]{6}/g);
-      const midColor = colors ? colors[Math.min(1, colors.length - 1)] : '#6366F1';
 
       if (a.type === 'image') {
         thumbContent = `
@@ -602,18 +811,47 @@
       } else if (a.type === 'video') {
         thumbContent = `
           <div class="asset-thumb-bg" style="background:${a.grad}"></div>
-          <div class="asset-play-btn"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+          <div class="asset-play-btn">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+          </div>
           <div class="asset-badge">${a.duration}</div>`;
       } else if (a.type === 'audio') {
         thumbContent = `
-          <div class="audio-thumb" style="background:${a.grad};width:100%;height:100%;color:rgba(255,255,255,0.7);">
+          <div class="audio-thumb"
+               style="background:${a.grad};width:100%;height:100%;color:rgba(255,255,255,0.7);">
             ${buildAudioWave('rgba(255,255,255,0.6)')}
             <span style="font-size:10px;opacity:0.7;font-weight:500;">${a.duration}</span>
           </div>`;
       }
 
+      const typeLabel = a.type === 'image' ? '图片' : a.type === 'video' ? '视频' : '音频';
+      const dimOrDur  = a.size || a.duration || '';
+
+      if (currentView === 'list') {
+        return `
+          <div class="asset-card${isSelected ? ' selected' : ''}"
+               data-orig="${origIdx}" onclick="selectAsset(${origIdx})">
+            <div class="asset-thumb">
+              ${thumbContent}
+              <div class="asset-hover-actions">
+                <button class="hover-action-btn" title="下载">${hoverSvg.download}</button>
+                <button class="hover-action-btn" title="编辑">${hoverSvg.edit}</button>
+                <button class="hover-action-btn" title="删除">${hoverSvg.trash}</button>
+              </div>
+            </div>
+            <div class="asset-info">
+              <div class="asset-name">${a.name}</div>
+              <div class="asset-meta">${a.ext} ${typeLabel}</div>
+              <div class="asset-size-col">${a.fileSize}</div>
+            </div>
+          </div>`;
+      }
+
       return `
-        <div class="asset-card${a.selected ? ' selected' : ''}" data-index="${i}" onclick="selectAsset(${i})">
+        <div class="asset-card${isSelected ? ' selected' : ''}"
+             data-orig="${origIdx}" onclick="selectAsset(${origIdx})">
           <div class="asset-thumb">
             ${thumbContent}
             <div class="asset-hover-actions">
@@ -624,34 +862,112 @@
           </div>
           <div class="asset-info">
             <div class="asset-name">${a.name}</div>
-            <div class="asset-meta">${a.ext} ${a.type === 'image' ? '图片' : a.type === 'video' ? '视频' : '音频'}</div>
+            <div class="asset-meta">${a.ext} ${typeLabel}</div>
           </div>
         </div>`;
     }).join('');
   }
 
-  function selectAsset(idx) {
-    document.querySelectorAll('.asset-card').forEach(c => c.classList.remove('selected'));
-    document.querySelector(`.asset-card[data-index="${idx}"]`).classList.add('selected');
+  // ===== Update preview panel =====
+  function updatePreview(idx) {
+    const a = assets[idx];
+    if (!a) return;
+
+    const typeLabel  = a.type === 'image' ? '图片' : a.type === 'video' ? '视频' : '音频';
+    const extLabel   = `${a.ext} ${typeLabel}`;
+    const dimOrDur   = a.size || a.duration || '—';
+    const dimRowLabel = a.type === 'video' || a.type === 'audio' ? '时长' : '尺寸';
+
+    const bg = document.getElementById('previewBg');
+    bg.style.transition = 'opacity 0.25s ease';
+    bg.style.opacity    = '0';
+    setTimeout(() => {
+      bg.style.background = a.grad;
+      bg.style.opacity    = '1';
+    }, 120);
+
+    document.getElementById('previewName').textContent     = a.name;
+    document.getElementById('previewType').textContent     = extLabel;
+    document.getElementById('previewDimLabel').textContent = dimRowLabel;
+    document.getElementById('previewDim').textContent      = dimOrDur;
+    document.getElementById('previewSize').textContent     = a.fileSize;
+    document.getElementById('previewDate').textContent     = a.date;
+
+    const tagsEl = document.getElementById('previewTags');
+    tagsEl.innerHTML = (a.tags || [])
+      .map(t => `<span class="preview-tag">${t}</span>`).join('');
   }
 
-  // Filter buttons
+  // ===== Select asset =====
+  function selectAsset(origIdx) {
+    selectedIndex = origIdx;
+    document.querySelectorAll('.asset-card').forEach(c => c.classList.remove('selected'));
+    const card = document.querySelector(`.asset-card[data-orig="${origIdx}"]`);
+    if (card) card.classList.add('selected');
+    updatePreview(origIdx);
+  }
+
+  // ===== Update count badges =====
+  function updateCounts() {
+    document.getElementById('count-all').textContent   = assets.length;
+    document.getElementById('count-image').textContent = assets.filter(a => a.type === 'image').length;
+    document.getElementById('count-video').textContent = assets.filter(a => a.type === 'video').length;
+    document.getElementById('count-audio').textContent = assets.filter(a => a.type === 'audio').length;
+    document.getElementById('count-doc').textContent   = 0;
+  }
+
+  // ===== Toast feedback =====
+  let toastTimer = null;
+  function showToast(msg) {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      const old = document.querySelector('.action-toast');
+      if (old) old.remove();
+    }
+    const el = document.createElement('div');
+    el.className = 'action-toast';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    toastTimer = setTimeout(() => {
+      el.classList.add('hide');
+      setTimeout(() => el.remove(), 200);
+      toastTimer = null;
+    }, 1800);
+  }
+
+  // ===== Button action with animation =====
+  function handleAction(btn, msg) {
+    btn.classList.remove('btn-feedback');
+    void btn.offsetWidth; // reflow to restart animation
+    btn.classList.add('btn-feedback');
+    btn.addEventListener('animationend', () => btn.classList.remove('btn-feedback'), { once: true });
+    showToast(msg);
+  }
+
+  // ===== Filter buttons =====
   document.querySelectorAll('.filter-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      renderGrid();
     });
   });
 
-  // View toggle
+  // ===== View toggle =====
   document.querySelectorAll('.view-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      currentView = btn.dataset.view;
+      renderGrid();
     });
   });
 
+  // ===== Init =====
+  updateCounts();
   renderGrid();
+  updatePreview(selectedIndex);
 </script>
 </body>
 </html>

@@ -1,89 +1,125 @@
 /* waoowaoo Workspace - Interactions & Tab Switching */
-document.addEventListener('DOMContentLoaded', () => {
-  // Stage tab switching
-  const tabs = document.querySelectorAll('.stage-tab');
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      tabs.forEach(t => t.classList.remove('stage-tab--active'));
-      tab.classList.add('stage-tab--active');
-    });
+
+const DOT_G = '<span class="statusbar-dot statusbar-dot--green"></span>';
+const DOT_Y = '<span class="statusbar-dot statusbar-dot--yellow"></span>';
+const ONLINE = `存储 1.2GB &nbsp;|&nbsp; ${DOT_G} 在线`;
+
+const STATUS_BAR = {
+  config:     [`${DOT_G} 故事编辑模式`, '风格：美漫风 &nbsp;|&nbsp; 比例：9:16', ONLINE],
+  script:     [`${DOT_G} 剧本拆解完成`, '已拆分 12 个分镜 &nbsp;|&nbsp; 2 个角色', ONLINE],
+  assets:     [`${DOT_G} 资产库`, '2 个角色 &nbsp;|&nbsp; 2 个场景 &nbsp;|&nbsp; 0 个道具', ONLINE],
+  storyboard: [`${DOT_G} 分镜进度 12/24 已完成`, `${DOT_Y} 图片生成中 3 &nbsp;|&nbsp; 视频就绪 8`, ONLINE],
+  video:      [`${DOT_G} 成片生成 8/12`, `${DOT_Y} 视频生成中 2 &nbsp;|&nbsp; 等待队列 2`, ONLINE],
+  voice:      [`${DOT_G} 台词配音 3/8 已完成`, '模型：CosyVoice 2.0', ONLINE],
+};
+
+function switchStage(stageKey) {
+  // Update tab active state
+  document.querySelectorAll('.stage-tab').forEach(t => {
+    const isActive = t.dataset.stage === stageKey;
+    t.classList.toggle('stage-tab--active', isActive);
+    isActive ? t.setAttribute('aria-selected', 'true') : t.removeAttribute('aria-selected');
   });
 
-  // Timeline card selection
-  const cards = document.querySelectorAll('.timeline-card');
-  cards.forEach((card, idx) => {
-    card.addEventListener('click', () => {
-      cards.forEach(c => c.classList.remove('timeline-card--active'));
-      card.classList.add('timeline-card--active');
-      updateCanvasTitle(idx + 1);
+  // Show/hide stage panels
+  document.querySelectorAll('.stage-panel[data-panel]').forEach(p => {
+    p.style.display = p.dataset.panel === stageKey ? '' : 'none';
+  });
+
+  // Show/hide right props panel & collapse grid column (storyboard only)
+  const propsPanel = document.getElementById('propsPanel');
+  const appShell   = document.querySelector('.app-shell');
+  const isBoard    = stageKey === 'storyboard';
+  if (propsPanel) propsPanel.style.display = isBoard ? '' : 'none';
+  if (appShell)   appShell.classList.toggle('app-shell--no-props', !isBoard);
+
+  // Update status bar
+  const statusBar = document.getElementById('statusBar');
+  if (statusBar) {
+    const content = STATUS_BAR[stageKey] || STATUS_BAR.storyboard;
+    statusBar.querySelectorAll('.statusbar-section').forEach((sec, i) => {
+      if (content[i] != null) sec.innerHTML = content[i];
     });
+  }
+}
+
+// Make a group of buttons exclusive (radio-style)
+function exclusiveGroup(selector, activeClass) {
+  document.querySelectorAll(selector).forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll(selector).forEach(b => b.classList.remove(activeClass));
+      btn.classList.add(activeClass);
+    });
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Stage tab switching
+  document.querySelectorAll('.stage-tab').forEach(tab => {
+    tab.addEventListener('click', () => { if (tab.dataset.stage) switchStage(tab.dataset.stage); });
+  });
+
+  // Timeline card selection (bound after canvas-builder builds them)
+  document.addEventListener('click', e => {
+    const card = e.target.closest('.timeline-card');
+    if (!card) return;
+    document.querySelectorAll('.timeline-card').forEach(c => c.classList.remove('timeline-card--active'));
+    card.classList.add('timeline-card--active');
+    const idx = parseInt(card.dataset.idx ?? '0', 10);
+    const title = document.querySelector('.canvas-title');
+    if (title) title.innerHTML = `第 3 集 - <span>分镜 ${String(idx + 1).padStart(2, '0')}</span>`;
   });
 
   // Props section collapse toggle
-  const sectionHeaders = document.querySelectorAll('.props-section-header');
-  sectionHeaders.forEach(header => {
-    header.addEventListener('click', () => {
-      const section = header.closest('.props-section');
-      section.classList.toggle('props-section--open');
-      const body = section.querySelector('.props-section-body');
-      if (section.classList.contains('props-section--open')) {
-        body.style.display = 'block';
-      } else {
-        body.style.display = 'none';
-      }
-    });
+  document.addEventListener('click', e => {
+    const header = e.target.closest('.props-section-header');
+    if (!header) return;
+    const section = header.closest('.props-section');
+    section.classList.toggle('props-section--open');
+    const body = section.querySelector('.props-section-body');
+    if (body) body.style.display = section.classList.contains('props-section--open') ? 'block' : 'none';
   });
 
-  // Aspect ratio buttons
-  const aspectBtns = document.querySelectorAll('.aspect-btn');
-  aspectBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      aspectBtns.forEach(b => b.classList.remove('aspect-btn--active'));
-      btn.classList.add('aspect-btn--active');
-    });
+  // Character chip toggle
+  document.addEventListener('click', e => {
+    const chip = e.target.closest('.character-chip');
+    if (chip) chip.classList.toggle('character-chip--active');
   });
 
-  // Character chip selection
-  const chips = document.querySelectorAll('.character-chip');
-  chips.forEach(chip => {
-    chip.addEventListener('click', () => {
-      chip.classList.toggle('character-chip--active');
-    });
-  });
+  // Exclusive button groups
+  exclusiveGroup('.aspect-btn',         'aspect-btn--active');
+  exclusiveGroup('.config-ratio-btn',   'config-ratio-btn--active');
+  exclusiveGroup('.assets-tab-btn',     'assets-tab-btn--active');
+  exclusiveGroup('.voice-emotion-tag',  'voice-emotion-tag--active');
 
-  // Generate button animation
-  const genBtn = document.querySelector('.generate-btn');
-  if (genBtn) {
-    genBtn.addEventListener('click', () => {
-      genBtn.style.transform = 'scale(0.97)';
-      setTimeout(() => { genBtn.style.transform = ''; }, 150);
-    });
-  }
+  // Generate button press animation
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.generate-btn');
+    if (!btn) return;
+    btn.style.transform = 'scale(0.97)';
+    setTimeout(() => { btn.style.transform = ''; }, 150);
+  });
 
   // Prompt textarea char count
   const textarea = document.querySelector('.prompt-textarea');
-  const counter = document.querySelector('.prompt-char-count');
+  const counter  = document.querySelector('.prompt-char-count');
   if (textarea && counter) {
-    const update = () => {
-      counter.textContent = `${textarea.value.length}/500`;
-    };
+    const update = () => { counter.textContent = `${textarea.value.length}/500`; };
     textarea.addEventListener('input', update);
     update();
   }
 
-  // Timeline horizontal scroll with mouse wheel
-  const scrollEl = document.querySelector('.timeline-scroll');
-  if (scrollEl) {
-    scrollEl.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      scrollEl.scrollLeft += e.deltaY;
-    }, { passive: false });
-  }
-});
+  // Voice slider display
+  document.querySelectorAll('.voice-slider-row input[type="range"]').forEach(slider => {
+    const val = slider.closest('.voice-slider-row')?.querySelector('.voice-slider-val');
+    if (!val) return;
+    slider.addEventListener('input', () => {
+      val.textContent = slider.max === '200'
+        ? (slider.value / 100).toFixed(1) + 'x'
+        : slider.value + '%';
+    });
+  });
 
-function updateCanvasTitle(num) {
-  const title = document.querySelector('.canvas-title');
-  if (title) {
-    title.innerHTML = `第 3 集 - <span>分镜 ${String(num).padStart(2, '0')}</span>`;
-  }
-}
+  // Initialize default storyboard stage
+  switchStage('storyboard');
+});
