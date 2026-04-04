@@ -1,0 +1,121 @@
+/* waoowaoo Workspace - Storyboard Timeline */
+.timeline {
+  flex-shrink: 0;
+  height: var(--timeline-h);
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0 8px 16px;
+}
+.timeline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 16px;
+  margin-bottom: 6px;
+}
+.timeline-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.timeline-count {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.timeline-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+  padding-right: 16px;
+  scroll-behavior: smooth;
+}
+.timeline-scroll::-webkit-scrollbar { height: 4px; }
+.timeline-scroll::-webkit-scrollbar-track { background: transparent; }
+.timeline-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 2px;
+}
+.timeline-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+.timeline-card {
+  flex-shrink: 0;
+  width: 120px;
+  height: 68px;
+  border-radius: var(--radius-md);
+  border: 2px solid transparent;
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+  transition: all .2s;
+  background: var(--bg-elevated);
+}
+.timeline-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.timeline-card--active {
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 16px rgba(99,102,241,.25);
+}
+.timeline-card-bg {
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+.timeline-card-num {
+  position: absolute;
+  top: 4px; left: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(255,255,255,.8);
+  background: rgba(0,0,0,.5);
+  padding: 1px 5px;
+  border-radius: 3px;
+  backdrop-filter: blur(4px);
+}
+
+/* Status indicators */
+.timeline-status {
+  position: absolute;
+  bottom: 4px; right: 6px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+.timeline-status--done { background: var(--success); box-shadow: 0 0 6px rgba(34,197,94,.4); }
+.timeline-status--generating {
+  background: var(--warning);
+  animation: pulse 1.2s infinite;
+  box-shadow: 0 0 6px rgba(245,158,11,.4);
+}
+.timeline-status--pending { background: var(--text-tertiary); opacity: .5; }
+
+/* Generating overlay spinner */
+.timeline-card--generating::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.timeline-spinner {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,.2);
+  border-top-color: var(--warning);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+  z-index: 2;
+}
