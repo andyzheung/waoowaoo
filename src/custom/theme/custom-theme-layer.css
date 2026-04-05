@@ -1,0 +1,22 @@
+/* Custom Theme Layer - 覆盖上游主题 */
+
+@layer custom {
+  /* Tauri 平台特定样式 */
+  [data-platform="tauri"] {
+    /* 自定义标题栏样式 */
+    --custom-titlebar-height: 32px;
+  }
+
+  [data-platform="tauri"] .custom-titlebar {
+    height: var(--custom-titlebar-height);
+    background: var(--color-bg-primary);
+    -webkit-app-region: drag;
+  }
+
+  /* 桌面端窗口控制按钮 */
+  [data-platform="tauri"] .window-controls {
+    display: flex;
+    gap: 8px;
+    -webkit-app-region: no-drag;
+  }
+}

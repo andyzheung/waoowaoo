@@ -9,6 +9,7 @@ import "../globals.css";
 import { Providers } from "./providers";
 
 import { locales } from '@/i18n/routing';
+import { CustomLayoutAdapter } from '@custom/adapters/components/LayoutAdapter';
 
 
 
@@ -66,9 +67,11 @@ export default async function LocaleLayout({
                 className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}
             >
                 <NextIntlClientProvider messages={messages}>
-                    <Providers>
-                        {children}
-                    </Providers>
+                    <CustomLayoutAdapter>
+                        <Providers>
+                            {children}
+                        </Providers>
+                    </CustomLayoutAdapter>
                 </NextIntlClientProvider>
 
             </body>

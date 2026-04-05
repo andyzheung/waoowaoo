@@ -1,6 +1,11 @@
+/* Google Fonts - must be at the top for CSS @import rules */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
 @import "tailwindcss";
 @import "../styles/ui-tokens-glass.css";
 @import "../styles/ui-semantic-glass.css";
+@import "../styles/design-tokens-dark.css";
+@import "../styles/workspace-layout.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -13,6 +18,9 @@
   /* 卡片白色 */
   --bg-glass: var(--glass-bg-surface-strong);
   /* 玻璃态背景 */
+
+  /* 主题过渡动画 */
+  --theme-transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 
   /* 设计系统 - 阴影 */
   --shadow-card: var(--glass-shadow-sm);
@@ -510,6 +518,80 @@ body {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* 主题切换 - Dark 主题覆盖 */
+[data-theme="dark"] {
+  /* 设计系统 - 颜色 (使用 dark tokens) */
+  --bg-primary: var(--dark-bg-base);
+  --bg-card: var(--dark-bg-panel);
+  --bg-glass: var(--dark-bg-elevated);
+
+  /* 玻璃态 tokens - 暗色覆盖 */
+  --glass-bg-canvas: var(--dark-bg-base);
+  --glass-bg-surface: rgba(18, 18, 26, 0.92);
+  --glass-bg-surface-strong: rgba(26, 26, 37, 0.95);
+  --glass-bg-surface-modal: rgba(26, 26, 37, 0.98);
+  --glass-bg-muted: rgba(18, 18, 26, 0.88);
+  --glass-bg-nav: rgba(14, 14, 22, 0.96);
+  --glass-text-primary: var(--dark-text-primary);
+  --glass-text-secondary: var(--dark-text-secondary);
+  --glass-text-tertiary: var(--dark-text-tertiary);
+  --glass-text-on-accent: var(--dark-text-inverse);
+
+  /* 边框 - 暗色覆盖 */
+  --glass-stroke-soft: rgba(255, 255, 255, 0.06);
+  --glass-stroke-base: rgba(255, 255, 255, 0.1);
+  --glass-stroke-strong: rgba(255, 255, 255, 0.16);
+  --glass-stroke-focus: rgba(99, 102, 241, 0.5);
+  --glass-stroke-danger: rgba(239, 68, 68, 0.5);
+  --glass-stroke-warning: rgba(245, 158, 11, 0.5);
+  --glass-stroke-success: rgba(34, 197, 94, 0.5);
+
+  /* 阴影 - 暗色覆盖 */
+  --glass-shadow-sm: var(--dark-shadow-sm);
+  --glass-shadow-md: var(--dark-shadow-md);
+  --glass-shadow-lg: var(--dark-shadow-lg);
+  --glass-shadow-modal: var(--dark-shadow-xl);
+  --glass-shadow-nav: 0 8px 18px rgba(0, 0, 0, 0.4);
+
+  /* 强调色 - 暗色覆盖 */
+  --glass-accent-from: var(--dark-accent-primary);
+  --glass-accent-to: var(--dark-accent-ai);
+  --glass-accent-shadow-soft: rgba(99, 102, 241, 0.2);
+  --glass-accent-shadow-strong: rgba(99, 102, 241, 0.3);
+  --glass-focus-ring: rgba(99, 102, 241, 0.15);
+  --glass-focus-ring-strong: rgba(99, 102, 241, 0.25);
+  --glass-danger-ring: rgba(239, 68, 68, 0.12);
+  --glass-ghost-hover-bg: rgba(255, 255, 255, 0.06);
+
+  /* 色调系统 - 暗色覆盖 */
+  --glass-tone-neutral-bg: rgba(148, 148, 168, 0.12);
+  --glass-tone-neutral-fg: var(--dark-text-secondary);
+  --glass-tone-info-bg: rgba(59, 130, 246, 0.15);
+  --glass-tone-info-fg: #60a5fa;
+  --glass-tone-success-bg: rgba(34, 197, 94, 0.15);
+  --glass-tone-success-fg: #4ade80;
+  --glass-tone-warning-bg: rgba(245, 158, 11, 0.15);
+  --glass-tone-warning-fg: #fbbf24;
+  --glass-tone-danger-bg: rgba(239, 68, 68, 0.15);
+  --glass-tone-danger-fg: #f87171;
+
+  /* 遮罩层 - 暗色覆盖 */
+  --glass-overlay-soft: rgba(0, 0, 0, 0.4);
+  --glass-overlay: rgba(0, 0, 0, 0.55);
+  --glass-overlay-strong: rgba(0, 0, 0, 0.7);
+}
+
+/* 平滑主题切换 */
+html {
+  transition: var(--theme-transition);
+}
+
+html *,
+html *::before,
+html *::after {
+  transition: var(--theme-transition);
 }
 
 @layer base {

@@ -1,10 +1,10 @@
 import { Worker, type Job } from 'bullmq'
 import { prisma } from '@/lib/prisma'
 import { queueRedis } from '@/lib/redis'
-import { QUEUE_NAME } from '@/lib/task/queues'
+import { QUEUE_NAME, IS_DESKTOP_MODE, getDesktopConcurrency } from '@/lib/task/queues'
 import { TASK_TYPE, type TaskJobData } from '@/lib/task/types'
 import { getUserWorkflowConcurrencyConfig } from '@/lib/config-service'
-import { reportTaskProgress, withTaskLifecycle } from './shared'
+import { reportTaskProgress, withTaskLifecycle, withTaskLifecycleContext, reportTaskProgressContext, createTaskContext, type TaskJobContext } from './shared'
 import { withUserConcurrencyGate } from './user-concurrency-gate'
 import {
   assertTaskActive,
@@ -303,7 +303,328 @@ async function processVideoTask(job: Job<TaskJobData>) {
   }
 }
 
+// 桌面模式: 基于 TaskJobContext 的处理函数
+async function handleVideoPanelTaskContext(ctx: TaskJobContext) {
+  const payload = (ctx.data.payload || {}) as AnyObj
+  const projectModels = await getProjectModels(ctx.data.projectId, ctx.data.userId)
+
+  const modelId = typeof payload.videoModel === 'string' ? payload.videoModel.trim() : ''
+  if (!modelId) throw new Error('VIDEO_MODEL_REQUIRED: payload.videoModel is required')
+
+  const panel = await getPanelForVideoTaskContext(ctx)
+  const generationOptions = extractGenerationOptions(payload)
+
+  await reportTaskProgressContext(ctx, 10, {
+    stage: 'generate_panel_video',
+    panelId: panel.id,
+  })
+
+  const { cosKey, generationMode, actualVideoTokens } = await generateVideoForPanelContext(
+    ctx,
+    panel,
+    payload,
+    modelId,
+    projectModels.videoRatio,
+    generationOptions,
+  )
+
+  await assertTaskActiveContext(ctx, 'persist_panel_video')
+  await prisma.novelPromotionPanel.update({
+    where: { id: panel.id },
+    data: {
+      videoUrl: cosKey,
+      videoGenerationMode: generationMode,
+    },
+  })
+
+  return {
+    panelId: panel.id,
+    videoUrl: cosKey,
+    ...(typeof actualVideoTokens === 'number' ? { actualVideoTokens } : {}),
+  }
+}
+
+async function handleLipSyncTaskContext(ctx: TaskJobContext) {
+  const payload = (ctx.data.payload || {}) as AnyObj
+  const lipSyncModel = typeof payload.lipSyncModel === 'string' && payload.lipSyncModel.trim()
+    ? payload.lipSyncModel.trim()
+    : undefined
+
+  let panel: PanelRecord | null = null
+  if (ctx.data.targetType === 'NovelPromotionPanel') {
+    panel = await prisma.novelPromotionPanel.findUnique({ where: { id: ctx.data.targetId } })
+  }
+
+  if (
+    !panel &&
+    typeof payload.storyboardId === 'string' &&
+    payload.storyboardId &&
+    payload.panelIndex !== undefined
+  ) {
+    panel = await fetchPanelByStoryboardIndex(payload.storyboardId, Number(payload.panelIndex))
+  }
+
+  if (!panel) throw new Error('Lip-sync panel not found')
+  if (!panel.videoUrl) throw new Error('Panel has no base video')
+
+  const voiceLineId = typeof payload.voiceLineId === 'string' ? payload.voiceLineId : null
+  if (!voiceLineId) throw new Error('Lip-sync task missing voiceLineId')
+
+  const voiceLine = await prisma.novelPromotionVoiceLine.findUnique({ where: { id: voiceLineId } })
+  if (!voiceLine || !voiceLine.audioUrl) {
+    throw new Error('Voice line or audioUrl not found')
+  }
+
+  const signedVideoUrl = toSignedUrlIfCos(panel.videoUrl, 7200)
+  const signedAudioUrl = toSignedUrlIfCos(voiceLine.audioUrl, 7200)
+
+  if (!signedVideoUrl || !signedAudioUrl) {
+    throw new Error('Lip-sync input media url invalid')
+  }
+
+  await reportTaskProgressContext(ctx, 25, { stage: 'submit_lip_sync' })
+
+  const source = await resolveLipSyncVideoSourceContext(ctx, {
+    userId: ctx.data.userId,
+    videoUrl: signedVideoUrl,
+    audioUrl: signedAudioUrl,
+    audioDurationMs: typeof voiceLine.audioDuration === 'number' ? voiceLine.audioDuration : undefined,
+    videoDurationMs: toDurationMs(panel.duration),
+    modelKey: lipSyncModel,
+  })
+
+  await reportTaskProgressContext(ctx, 93, { stage: 'persist_lip_sync' })
+
+  const cosKey = await uploadVideoSourceToCos(source, 'lip-sync', panel.id)
+
+  await assertTaskActiveContext(ctx, 'persist_lip_sync_video')
+  await prisma.novelPromotionPanel.update({
+    where: { id: panel.id },
+    data: {
+      lipSyncVideoUrl: cosKey,
+      lipSyncTaskId: null,
+    },
+  })
+
+  return {
+    panelId: panel.id,
+    voiceLineId,
+    lipSyncVideoUrl: cosKey,
+  }
+}
+
+async function processVideoTaskContext(ctx: TaskJobContext) {
+  await reportTaskProgressContext(ctx, 5, { stage: 'received' })
+
+  switch (ctx.data.type) {
+    case TASK_TYPE.VIDEO_PANEL:
+      return await handleVideoPanelTaskContext(ctx)
+    case TASK_TYPE.LIP_SYNC:
+      return await handleLipSyncTaskContext(ctx)
+    default:
+      throw new Error(`Unsupported video task type: ${ctx.data.type}`)
+  }
+}
+
+// 桌面模式辅助函数（基于 Context 版本）
+async function getPanelForVideoTaskContext(ctx: TaskJobContext) {
+  const payload = (ctx.data.payload || {}) as AnyObj
+
+  if (ctx.data.targetType === 'NovelPromotionPanel') {
+    const panel = await prisma.novelPromotionPanel.findUnique({ where: { id: ctx.data.targetId } })
+    if (!panel) throw new Error('Panel not found')
+    return panel
+  }
+
+  const storyboardId = payload.storyboardId
+  const panelIndex = payload.panelIndex
+  if (typeof storyboardId !== 'string' || !storyboardId || panelIndex === undefined || panelIndex === null) {
+    throw new Error('Missing storyboardId/panelIndex for video task')
+  }
+
+  const panel = await fetchPanelByStoryboardIndex(storyboardId, Number(panelIndex))
+  if (!panel) throw new Error('Panel not found by storyboardId/panelIndex')
+  return panel
+}
+
+async function generateVideoForPanelContext(
+  ctx: TaskJobContext,
+  panel: PanelRecord,
+  payload: AnyObj,
+  modelId: string,
+  projectVideoRatio: string | null | undefined,
+  generationOptions: VideoOptionMap,
+): Promise<{ cosKey: string; generationMode: VideoGenerationMode; actualVideoTokens?: number }> {
+  if (!panel.imageUrl) {
+    throw new Error(`Panel ${panel.id} has no imageUrl`)
+  }
+
+  const firstLastFramePayload =
+    typeof payload.firstLastFrame === 'object' && payload.firstLastFrame !== null
+      ? (payload.firstLastFrame as AnyObj)
+      : null
+  const firstLastCustomPrompt = typeof firstLastFramePayload?.customPrompt === 'string' ? firstLastFramePayload.customPrompt : null
+  const persistedFirstLastPrompt = firstLastFramePayload ? panel.firstLastFramePrompt : null
+  const customPrompt = typeof payload.customPrompt === 'string' ? payload.customPrompt : null
+  const prompt = firstLastCustomPrompt || persistedFirstLastPrompt || customPrompt || panel.videoPrompt || panel.description
+  if (!prompt) {
+    throw new Error(`Panel ${panel.id} has no video prompt`)
+  }
+
+  const sourceImageUrl = toSignedUrlIfCos(panel.imageUrl, 3600)
+  if (!sourceImageUrl) {
+    throw new Error(`Panel ${panel.id} image url invalid`)
+  }
+  const sourceImageBase64 = await normalizeToBase64ForGeneration(sourceImageUrl)
+
+  let lastFrameImageBase64: string | undefined
+  const generationMode: VideoGenerationMode = firstLastFramePayload ? 'firstlastframe' : 'normal'
+  const requestedGenerateAudio = typeof generationOptions.generateAudio === 'boolean'
+    ? generationOptions.generateAudio
+    : undefined
+  let model = modelId
+
+  if (firstLastFramePayload) {
+    model =
+      typeof firstLastFramePayload.flModel === 'string' && firstLastFramePayload.flModel
+        ? firstLastFramePayload.flModel
+        : modelId
+    const firstLastFrameCapabilities = resolveBuiltinCapabilitiesByModelKey('video', model)
+    if (firstLastFrameCapabilities?.video?.firstlastframe !== true) {
+      throw new Error(`VIDEO_FIRSTLASTFRAME_MODEL_UNSUPPORTED: ${model}`)
+    }
+    if (
+      typeof firstLastFramePayload.lastFrameStoryboardId === 'string' &&
+      firstLastFramePayload.lastFrameStoryboardId &&
+      firstLastFramePayload.lastFramePanelIndex !== undefined
+    ) {
+      const lastPanel = await fetchPanelByStoryboardIndex(
+        firstLastFramePayload.lastFrameStoryboardId,
+        Number(firstLastFramePayload.lastFramePanelIndex),
+      )
+      if (lastPanel?.imageUrl) {
+        const lastFrameUrl = toSignedUrlIfCos(lastPanel.imageUrl, 3600)
+        if (lastFrameUrl) {
+          lastFrameImageBase64 = await normalizeToBase64ForGeneration(lastFrameUrl)
+        }
+      }
+    }
+  }
+
+  const generatedVideo = await resolveVideoSourceFromGenerationContext(ctx, {
+    userId: ctx.data.userId,
+    modelId: model,
+    imageUrl: sourceImageBase64,
+    options: {
+      prompt,
+      ...(projectVideoRatio ? { aspectRatio: projectVideoRatio } : {}),
+      ...generationOptions,
+      generationMode,
+      ...(typeof requestedGenerateAudio === 'boolean' ? { generateAudio: requestedGenerateAudio } : {}),
+      ...(lastFrameImageBase64 ? { lastFrameImageUrl: lastFrameImageBase64 } : {}),
+    },
+  })
+
+  let downloadHeaders: Record<string, string> | undefined
+  const videoSource = generatedVideo.url
+  if (generatedVideo.downloadHeaders) {
+    downloadHeaders = generatedVideo.downloadHeaders
+  } else if (typeof videoSource === 'string') {
+    const parsedModel = parseModelKeyStrict(model)
+    const isGoogleDownloadUrl = videoSource.includes('generativelanguage.googleapis.com/')
+      && videoSource.includes('/files/')
+      && videoSource.includes(':download')
+    if (parsedModel?.provider === 'google' && isGoogleDownloadUrl) {
+      const { apiKey } = await getProviderConfig(ctx.data.userId, 'google')
+      downloadHeaders = { 'x-goog-api-key': apiKey }
+    }
+  }
+
+  const cosKey = await uploadVideoSourceToCos(videoSource, 'panel-video', panel.id, downloadHeaders)
+  return {
+    cosKey,
+    generationMode,
+    ...(typeof generatedVideo.actualVideoTokens === 'number'
+      ? { actualVideoTokens: generatedVideo.actualVideoTokens }
+      : {}),
+  }
+}
+
+// 桌面模式: assertTaskActive 和视频生成辅助函数的 Context 版本（需要在 utils 中添加或在此定义）
+async function assertTaskActiveContext(ctx: TaskJobContext, stage: string) {
+  const task = await prisma.task.findUnique({
+    where: { id: ctx.data.taskId },
+    select: { status: true },
+  })
+  if (!task || task.status === 'cancelled' || task.status === 'failed' || task.status === 'completed') {
+    throw new Error(`Task ${ctx.data.taskId} is not active at stage ${stage}`)
+  }
+}
+
+async function resolveVideoSourceFromGenerationContext(
+  ctx: TaskJobContext,
+  params: {
+    userId: string
+    modelId: string
+    imageUrl: string
+    options: Record<string, unknown>
+  },
+) {
+  // 复用现有的 resolveVideoSourceFromGeneration 逻辑，创建一个假的 Job 对象
+  const fakeJob = { data: ctx.data } as Job<TaskJobData>
+  // 类型转换：确保 options 符合预期类型
+  const typedOptions = params.options as {
+    prompt?: string
+    duration?: number
+    fps?: number
+    resolution?: string
+    aspectRatio?: string
+    generateAudio?: boolean
+    lastFrameImageUrl?: string
+    generationMode?: 'normal' | 'firstlastframe'
+    [key: string]: string | number | boolean | undefined
+  }
+  return await resolveVideoSourceFromGeneration(fakeJob, {
+    ...params,
+    options: typedOptions,
+  })
+}
+
+async function resolveLipSyncVideoSourceContext(
+  ctx: TaskJobContext,
+  params: {
+    userId: string
+    videoUrl: string
+    audioUrl: string
+    audioDurationMs?: number
+    videoDurationMs?: number
+    modelKey?: string
+  },
+) {
+  const fakeJob = { data: ctx.data } as Job<TaskJobData>
+  return await resolveLipSyncVideoSource(fakeJob, params)
+}
+
+// 桌面模式导出函数
+export async function processDesktopVideoTask(data: TaskJobData) {
+  const ctx = createTaskContext(data, QUEUE_NAME.VIDEO)
+  const workflowConcurrency = await getUserWorkflowConcurrencyConfig(data.userId)
+  return await withTaskLifecycleContext(ctx, async (taskCtx) => {
+    return await withUserConcurrencyGate({
+      scope: 'video',
+      userId: taskCtx.data.userId,
+      limit: workflowConcurrency.video,
+      run: async () => await processVideoTaskContext(taskCtx),
+    })
+  })
+}
+
 export function createVideoWorker() {
+  if (IS_DESKTOP_MODE) {
+    // 桌面模式不使用 BullMQ Worker
+    return null
+  }
+
   return new Worker<TaskJobData>(
     QUEUE_NAME.VIDEO,
     async (job) => await withTaskLifecycle(job, async (taskJob) => {

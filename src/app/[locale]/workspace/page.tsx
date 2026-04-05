@@ -3,7 +3,9 @@ import { logError as _ulogError } from '@/lib/logging/core'
 import { useState, useEffect, useCallback } from 'react'
 import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
+import { useTauriDetect } from '@/custom/tauri/platform'
 import Navbar from '@/components/Navbar'
+import { AppShell } from '@/components/workspace'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import TaskStatusInline from '@/components/task/TaskStatusInline'
 import { resolveTaskPresentationState } from '@/lib/task/presentation'
@@ -13,6 +15,7 @@ import { Link, useRouter } from '@/i18n/navigation'
 import { apiFetch } from '@/lib/api-fetch'
 import { readApiErrorMessage } from '@/lib/api/read-error-message'
 import { validateProjectDraft } from '@/lib/projects/validation'
+import DesktopWorkspace from './DesktopWorkspace'
 
 interface ProjectStats {
   episodes: number
@@ -67,6 +70,7 @@ function toProjectValidationMessage(
 
 export default function WorkspacePage() {
   const { data: session, status } = useSession()
+  const isTauri = useTauriDetect()
   const router = useRouter()
   const [projects, setProjects] = useState<Project[]>([])
   const [loading, setLoading] = useState(true)
@@ -97,14 +101,15 @@ export default function WorkspacePage() {
   const t = useTranslations('workspace')
   const tc = useTranslations('common')
 
-  // 检查用户是否已登录
+  // 检查用户是否已登录（桌面模式跳过）
   useEffect(() => {
+    if (isTauri) return
     if (status === 'loading') return
     if (!session) {
       router.push({ pathname: '/auth/signin' })
       return
     }
-  }, [session, status, router])
+  }, [isTauri, session, status, router])
 
   // 获取项目列表
   const fetchProjects = useCallback(async (page: number = 1, search: string = '') => {
@@ -319,7 +324,7 @@ export default function WorkspacePage() {
     setShowEditModal(true)
   }
 
-  if (status === 'loading' || !session) {
+  if (!isTauri && (status === 'loading' || !session)) {
     return (
       <div className="glass-page min-h-screen flex items-center justify-center">
         <div className="text-[var(--glass-text-secondary)]">{tc('loading')}</div>
@@ -327,9 +332,112 @@ export default function WorkspacePage() {
     )
   }
 
+  // 桌面模式：使用全新的 DesktopWorkspace 组件
+  if (isTauri) {
+    return (
+      <AppShell projectName="" hidePropsPanel>
+        <DesktopWorkspace
+          projects={projects}
+          loading={loading}
+          onCreateProject={() => openCreateModal()}
+          onSearch={(q) => {
+            setSearchInput(q)
+            setSearchQuery(q)
+            setPagination(prev => ({ ...prev, page: 1 }))
+          }}
+        />
+        {/* Create Project Modal */}
+        {showCreateModal && (
+          <div className="fixed inset-0 glass-overlay flex items-center justify-center z-50 backdrop-blur-sm">
+            <div className="glass-surface-modal p-6 w-full max-w-md mx-4">
+              <h2 className="text-xl font-bold text-[var(--glass-text-primary)] mb-4">{t('createProject')}</h2>
+              {modelNotConfigured && (
+                <div className="flex items-start gap-2 mb-4 px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400">
+                  <AppIcon name="alert" className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span className="text-[12px] leading-relaxed">
+                    {t('modelNotConfigured.before')}
+                    <Link href={{ pathname: '/profile' }} className="font-semibold underline underline-offset-2 hover:text-amber-900 dark:hover:text-amber-300 mx-0.5" onClick={() => setShowCreateModal(false)}>
+                      {t('modelNotConfigured.link')}
+                    </Link>
+                    {t('modelNotConfigured.after')}
+                  </span>
+                </div>
+              )}
+              <form onSubmit={handleCreateProject}>
+                <div className="mb-4">
+                  <label htmlFor="name-tauri" className="glass-field-label block mb-2">{t('projectName')} *</label>
+                  <input id="name-tauri" type="text" value={formData.name}
+                    onChange={(e) => { setFormData({ ...formData, name: e.target.value }); if (createError) setCreateError(null) }}
+                    className="glass-input-base w-full px-3 py-2" placeholder={t('projectNamePlaceholder')} maxLength={100} required autoFocus />
+                </div>
+                <div className="mb-6">
+                  <label htmlFor="description-tauri" className="glass-field-label block mb-2">{t('projectDescription')}</label>
+                  <textarea id="description-tauri" value={formData.description}
+                    onChange={(e) => { setFormData({ ...formData, description: e.target.value }); if (createError) setCreateError(null) }}
+                    className="glass-textarea-base w-full px-3 py-2" placeholder={t('projectDescriptionPlaceholder')} rows={3} maxLength={500} />
+                </div>
+                {createError && <p className="mb-4 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-600">{createError}</p>}
+                <div className="flex justify-end space-x-3">
+                  <button type="button" onClick={() => { setShowCreateModal(false); setCreateError(null); setFormData({ name: '', description: '' }) }}
+                    className="glass-btn-base glass-btn-secondary px-4 py-2" disabled={createLoading}>{tc('cancel')}</button>
+                  <button type="submit" className="glass-btn-base glass-btn-primary px-4 py-2 disabled:opacity-50"
+                    disabled={createLoading || !formData.name.trim()}>{createLoading ? t('creating') : t('createProject')}</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+        {/* Edit Project Modal */}
+        {showEditModal && editingProject && (
+          <div className="fixed inset-0 glass-overlay flex items-center justify-center z-50 backdrop-blur-sm">
+            <div className="glass-surface-modal p-6 w-full max-w-md mx-4">
+              <h2 className="text-xl font-bold text-[var(--glass-text-primary)] mb-4">{t('editProject')}</h2>
+              <form onSubmit={handleEditProject}>
+                <div className="mb-4">
+                  <label htmlFor="edit-name-tauri" className="glass-field-label block mb-2">{t('projectName')} *</label>
+                  <input id="edit-name-tauri" type="text" value={editFormData.name}
+                    onChange={(e) => { setEditFormData({ ...editFormData, name: e.target.value }); if (editError) setEditError(null) }}
+                    className="glass-input-base w-full px-3 py-2" placeholder={t('projectNamePlaceholder')} maxLength={100} required />
+                </div>
+                <div className="mb-6">
+                  <label htmlFor="edit-description-tauri" className="glass-field-label block mb-2">{t('projectDescription')}</label>
+                  <textarea id="edit-description-tauri" value={editFormData.description}
+                    onChange={(e) => { setEditFormData({ ...editFormData, description: e.target.value }); if (editError) setEditError(null) }}
+                    className="glass-textarea-base w-full px-3 py-2" placeholder={t('projectDescriptionPlaceholder')} rows={3} maxLength={500} />
+                </div>
+                {editError && <p className="mb-4 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-600">{editError}</p>}
+                <div className="flex justify-end space-x-3">
+                  <button type="button" onClick={() => { setShowEditModal(false); setEditingProject(null); setEditError(null); setEditFormData({ name: '', description: '' }) }}
+                    className="glass-btn-base glass-btn-secondary px-4 py-2" disabled={createLoading}>{tc('cancel')}</button>
+                  <button type="submit" className="glass-btn-base glass-btn-primary px-4 py-2 disabled:opacity-50"
+                    disabled={createLoading || !editFormData.name.trim()}>{createLoading ? t('saving') : tc('save')}</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+        <ConfirmDialog
+          show={showDeleteConfirm}
+          title={t('deleteProject')}
+          message={t('deleteConfirm', { name: projectToDelete?.name || '' })}
+          confirmText={tc('delete')}
+          cancelText={tc('cancel')}
+          type="danger"
+          onConfirm={handleDeleteProject}
+          onCancel={cancelDelete}
+        />
+      </AppShell>
+    )
+  }
+
+  // Web 模式：用 glass-page + Navbar
+  const Shell = ({ children }: { children: React.ReactNode }) => (
+    <div className="glass-page min-h-screen">{children}</div>
+  )
+
   return (
-    <div className="glass-page min-h-screen">
-      {/* Header - 统一导航栏 */}
+    <Shell>
+      {/* Header - 仅 Web 模式显示 */}
       <Navbar />
 
       {/* Main Content */}
@@ -761,6 +869,6 @@ export default function WorkspacePage() {
         onConfirm={handleDeleteProject}
         onCancel={cancelDelete}
       />
-    </div>
+    </Shell>
   )
 }

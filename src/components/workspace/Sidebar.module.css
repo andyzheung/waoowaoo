@@ -1,0 +1,135 @@
+/* Sidebar */
+.sidebar {
+  width: var(--sidebar-collapsed, 56px);
+  background: var(--bg-sidebar, #0E0E16);
+  border-right: 1px solid var(--border-weak, #1E1E2A);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  gap: 4px;
+  transition: width var(--duration-slow, 350ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  overflow: hidden;
+  z-index: 50;
+}
+
+.sidebar.expanded {
+  width: var(--sidebar-expanded, 240px);
+  align-items: flex-start;
+  padding: 8px 12px;
+}
+
+/* Navigation */
+.nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  flex: 1;
+}
+
+/* Nav Item */
+.navItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md, 6px);
+  color: var(--text-tertiary, #5C5C72);
+  transition: all var(--duration-fast, 120ms) ease;
+  cursor: pointer;
+  background: none;
+  border: none;
+  position: relative;
+}
+
+.expanded .navItem {
+  padding: 0 8px;
+}
+
+.navItem:hover {
+  color: var(--text-secondary, #9494A8);
+  background: var(--bg-hover, rgba(99, 102, 241, 0.08));
+}
+
+.navItem.active {
+  color: #fff;
+  background: var(--accent-primary, #6366F1);
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.3);
+}
+
+/* Icon */
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Label */
+.label {
+  font-size: var(--text-sm, 0.75rem);
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity var(--duration-normal, 200ms) ease;
+}
+
+.expanded .label {
+  opacity: 1;
+}
+
+/* Bottom */
+.bottom {
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-weak, #1E1E2A);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.expanded .bottom {
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 8px;
+}
+
+/* Toggle Button */
+.toggleBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md, 6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary, #5C5C72);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: all var(--duration-fast, 120ms) ease;
+}
+
+.toggleBtn:hover {
+  color: var(--text-secondary, #9494A8);
+  background: var(--bg-hover, rgba(99, 102, 241, 0.08));
+}
+
+/* Avatar */
+.avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6366F1, #EC4899);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  flex-shrink: 0;
+}

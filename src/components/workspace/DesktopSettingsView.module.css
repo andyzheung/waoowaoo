@@ -1,0 +1,111 @@
+/* Desktop Settings View - rendered inside AppShell */
+.wrapper {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-base, #0A0A0F);
+}
+
+/* ===== Left settings navigation panel ===== */
+.nav {
+  width: 200px;
+  flex-shrink: 0;
+  background: var(--bg-panel, #12121A);
+  border-right: 1px solid var(--border-weak, #1E1E2A);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0;
+  overflow-y: auto;
+}
+
+.navTitle {
+  font-family: var(--font-heading, 'Space Grotesk', system-ui, sans-serif);
+  font-size: 1rem; /* 16px = --text-lg */
+  font-weight: 600;
+  color: var(--text-primary, #F0F0F5);
+  padding: 0 20px 16px;
+  border-bottom: 1px solid var(--border-weak, #1E1E2A);
+  margin-bottom: 12px;
+}
+
+.navGroup {
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md, 6px);
+  font-size: 0.75rem; /* --text-sm = 12px */
+  font-weight: 500;
+  color: var(--text-secondary, #9494A8);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: all 120ms ease;
+  text-align: left;
+  width: 100%;
+  position: relative;
+}
+
+.navItem:hover {
+  background: var(--bg-hover, rgba(99, 102, 241, 0.08));
+  color: var(--text-primary, #F0F0F5);
+}
+
+.navItem.active {
+  background: var(--bg-active, rgba(99, 102, 241, 0.12));
+  color: var(--accent-primary, #6366F1);
+}
+
+/* Blue/purple vertical indicator on left edge */
+.navItem.active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  background: var(--accent-primary, #6366F1);
+  border-radius: 0 2px 2px 0;
+}
+
+.navItemIcon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== Right content area ===== */
+.content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 32px 40px;
+}
+
+.contentHeader {
+  margin-bottom: 32px;
+}
+
+.pageTitle {
+  font-family: var(--font-heading, 'Space Grotesk', system-ui, sans-serif);
+  font-size: 1.5rem; /* --text-2xl = 24px */
+  font-weight: 700;
+  color: var(--text-primary, #F0F0F5);
+  margin-bottom: 8px;
+}
+
+.pageDesc {
+  font-size: 0.875rem; /* --text-md = 14px */
+  color: var(--text-tertiary, #5C5C72);
+}

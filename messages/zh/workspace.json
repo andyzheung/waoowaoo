@@ -38,5 +38,29 @@
     "before": "检测到尚未配置模型，请先前往",
     "link": "设置中心",
     "after": "配置模型，或在创建项目后于项目配置中自定义。"
+  },
+  "stages": {
+    "config": "配置",
+    "script": "脚本",
+    "assets": "资产",
+    "text-storyboard": "文字分镜",
+    "storyboard": "分镜",
+    "video": "视频",
+    "voice": "配音"
+  },
+  "untitledProject": "未命名项目",
+  "nav": {
+    "home": "首页",
+    "workspace": "工作台",
+    "assets": "素材库",
+    "settings": "设置"
+  },
+  "expand": "展开侧边栏",
+  "collapse": "折叠侧边栏",
+  "props": {
+    "title": "属性",
+    "close": "关闭面板",
+    "empty": "未选中任何内容",
+    "selectHint": "选择一个元素查看其属性"
   }
 }

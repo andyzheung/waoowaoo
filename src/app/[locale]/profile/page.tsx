@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
+import { useTauriDetect } from '@/custom/tauri/platform'
 import Navbar from '@/components/Navbar'
 import ApiConfigTab from './components/ApiConfigTab'
 import { AppIcon } from '@/components/ui/icons'
@@ -9,6 +10,7 @@ import { useRouter } from '@/i18n/navigation'
 
 export default function ProfilePage() {
   const { data: session, status } = useSession()
+  const isTauri = useTauriDetect()
   const router = useRouter()
   const t = useTranslations('profile')
   const tc = useTranslations('common')
@@ -17,11 +19,12 @@ export default function ProfilePage() {
   const [activeSection, setActiveSection] = useState<'billing' | 'apiConfig'>('apiConfig')
 
   useEffect(() => {
+    if (isTauri) return
     if (status === 'loading') return
     if (!session) { router.push({ pathname: '/auth/signin' }); return }
-  }, [router, session, status])
+  }, [isTauri, router, session, status])
 
-  if (status === 'loading' || !session) {
+  if (!isTauri && (status === 'loading' || !session)) {
     return (
       <div className="glass-page flex min-h-screen items-center justify-center">
         <div className="text-[var(--glass-text-secondary)]">{tc('loading')}</div>
@@ -45,7 +48,7 @@ export default function ProfilePage() {
               {/* 用户信息 */}
               <div className="mb-6">
                 <div className="mb-4">
-                  <h2 className="font-semibold text-[var(--glass-text-primary)]">{session.user?.name || t('user')}</h2>
+                  <h2 className="font-semibold text-[var(--glass-text-primary)]">{session?.user?.name || t('user')}</h2>
                   <p className="text-xs text-[var(--glass-text-tertiary)]">{t('personalAccount')}</p>
                 </div>
 

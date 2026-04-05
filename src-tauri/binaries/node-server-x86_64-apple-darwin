@@ -1,0 +1,29 @@
+#!/bin/bash
+# Waoowaoo Sidecar - Next.js Server Launcher (x86_64)
+# This script is called by Tauri to start the Next.js standalone server
+
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APP_DIR="$(dirname "$SCRIPT_DIR")"
+RESOURCES_DIR="$(dirname "$APP_DIR")"
+
+# For development: use project root
+# Note: Next.js standalone puts files in .next/standalone/<project-path>/
+if [ -f "$APP_DIR/../../.next/standalone/Work/Project/AI-Projects/waoowaoo/server.js" ]; then
+    STANDALONE_DIR="$APP_DIR/../../.next/standalone/Work/Project/AI-Projects/waoowaoo"
+elif [ -f "$APP_DIR/../../.next/standalone/server.js" ]; then
+    STANDALONE_DIR="$APP_DIR/../../.next/standalone"
+elif [ -f "$RESOURCES_DIR/.next/standalone/Work/Project/AI-Projects/waoowaoo/server.js" ]; then
+    STANDALONE_DIR="$RESOURCES_DIR/.next/standalone/Work/Project/AI-Projects/waoowaoo"
+else
+    STANDALONE_DIR="$RESOURCES_DIR/.next/standalone"
+fi
+
+# Environment variables are set by Rust sidecar.rs before launching
+# PORT, DATABASE_URL, UPLOAD_DIR, etc. are already configured
+
+# Change to standalone directory and start server
+cd "$STANDALONE_DIR" || exit 1
+
+# Start the Next.js server
+exec node server.js

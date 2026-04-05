@@ -1,0 +1,103 @@
+/* App Shell - CSS Grid Layout */
+.shell {
+  display: grid;
+  grid-template-rows: var(--titlebar-h) 1fr var(--statusbar-h);
+  grid-template-columns: var(--sidebar-collapsed) 1fr var(--right-panel-w);
+  grid-template-areas:
+    "titlebar titlebar titlebar"
+    "sidebar  main     props"
+    "status   status   status";
+  height: 100vh;
+  width: 100vw;
+  max-width: 100%;
+  background: var(--bg-base);
+  overflow: hidden;
+  transition: grid-template-columns var(--duration-normal) var(--ease-out);
+}
+
+/* When props panel is hidden */
+.shell--no-props {
+  grid-template-columns: var(--sidebar-collapsed) 1fr 0px;
+}
+
+/* When sidebar is expanded */
+.shell--sidebar-expanded {
+  grid-template-columns: var(--sidebar-expanded) 1fr var(--right-panel-w);
+}
+
+.shell--sidebar-expanded.shell--no-props {
+  grid-template-columns: var(--sidebar-expanded) 1fr 0px;
+}
+
+/* Grid Areas */
+.titlebar {
+  grid-area: titlebar;
+}
+
+.sidebar {
+  grid-area: sidebar;
+}
+
+.main {
+  grid-area: main;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-base);
+  min-width: 0;
+}
+
+.props {
+  grid-area: props;
+  overflow: hidden;
+}
+
+.statusbar {
+  grid-area: status;
+}
+
+/* Props Panel Hidden State */
+.props--hidden {
+  display: none;
+}
+
+/* Responsive — preserve --no-props override at all breakpoints */
+@media (max-width: 1439px) {
+  .shell {
+    grid-template-columns: var(--sidebar-collapsed) 1fr 280px;
+  }
+  .shell--no-props {
+    grid-template-columns: var(--sidebar-collapsed) 1fr 0px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .shell,
+  .shell--sidebar-expanded {
+    grid-template-columns: var(--sidebar-collapsed) 1fr 0px;
+  }
+
+  .props {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .shell {
+    grid-template-columns: 0px 1fr 0px;
+  }
+
+  .sidebar {
+    position: absolute;
+    left: 0;
+    top: var(--titlebar-h);
+    bottom: var(--statusbar-h);
+    z-index: 100;
+    transform: translateX(-100%);
+    transition: transform var(--duration-normal) var(--ease-out);
+  }
+
+  .shell--sidebar-expanded .sidebar {
+    transform: translateX(0);
+  }
+}

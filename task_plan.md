@@ -1,42 +1,39 @@
-# Task Plan: Waoowaoo 跨PC本地运行方案设计
+# Task Plan: Desktop UI 全页面原型对齐
 
 ## Goal
-设计一个完整的可以在本地运行的跨PC详细实施方案，界面要按照 .superdesign/design_iterations/prototype 目录下的高保真设计，同时要兼容以前的 Web 运行模式（可以按原来的方式构建和运行）。
+将所有页面的桌面端 UI 与原型 `.superdesign/design_iterations/prototype/screenshots/` 完全对齐。
+每个页面在 Tauri 桌面模式下必须使用 AppShell（深色侧边栏 + TitleBar + StatusBar），且实现响应式设计。
 
-## Expected Deliverables
-- `ref-doc/local-cross-pc-solution/` - 新建子目录存放方案文档
-- `ref-doc/local-cross-pc-solution/implementation-plan.md` - 详细实施方案
-- `ref-doc/local-cross-pc-solution/compatibility-strategy.md` - 兼容策略说明
-- `ref-doc/local-cross-pc-solution/architecture-design.md` - 架构设计（如果需要）
+## Prototype Pages
+| # | 原型文件 | HTML 参考 | 当前实现 | 差距 |
+|---|---------|----------|---------|------|
+| 00 | 00-landing.png | 00-landing.html | DesktopLanding.tsx | 中等 - 布局基本对，细节待调 |
+| 01 | 01-home.png | 01-home.html | DesktopWorkspace.tsx | 大 - 缺搜索栏、统计卡片样式、项目卡片样式 |
+| 02 | 02-workspace.png | 02-workspace.html | 已完成(上轮) | 小 - 基本对齐 |
+| 03 | 03-asset-hub.png | 03-asset-hub.html | asset-hub/page.tsx | 很大 - 完全不同的布局，需要桌面版网格卡片 + 右侧详情面板 |
+| 04 | 04-settings.png | 04-settings.html | DesktopSettingsView.tsx | 大 - 左侧导航不够丰富，右侧内容布局不匹配 |
 
 ## Acceptance Criteria
-- 方案可以在本地运行，支持跨PC使用
-- 界面严格按照 prototype 目录下的高保真设计
-- 完全兼容原来的 Web 运行模式（npm run dev / npm run build / npm run start 正常工作）
-- 改动代价最小化
+- [ ] 每个页面视觉与原型截图一致
+- [ ] 所有页面在 AppShell 内渲染（深色侧边栏 + TitleBar + StatusBar）
+- [ ] 响应式设计：窗口缩小时布局合理适配
+- [ ] 无 TypeScript 编译错误
+- [ ] 无 Console Error（401 等）
+- [ ] 侧边栏导航正确切换页面/视图
 
 ## Phases
 
 | # | Phase | Status | Notes |
 |---|-------|--------|-------|
-| 0 | 规划准备 | complete | 规划文件已创建 |
-| 1 | 任务分析 + Skill发现 | complete | 分析了现有Tauri方案，搜索了相关Skills |
-| 2 | 方案设计 | complete | 基于Tauri设计桌面软件方案 |
-| 3 | 文档输出 | complete | 创建了实施方案到ref-doc/local-cross-pc-solution/ |
-
-## Result
-- ✅ 方案已保存到: `ref-doc/local-cross-pc-solution/implementation-plan.md` |
-
-## Scope
-- **Must-have**: 本地运行方案、跨PC同步机制、界面实现、兼容性保证
-- **Add-later**: 具体代码实现细节、部署脚本
-
-## Task Breakdown
-- Task 1: 分析当前架构和运行模式
-- Task 2: 设计跨PC同步方案
-- Task 3: 设计UI实现方案
-- Task 4: 设计兼容性方案
+| 1 | 任务分析 + 原型详细对比 | in_progress | 分析每个原型的 HTML 源码 |
+| 2 | 团队组建 | pending | 按页面分配 agent |
+| 3 | 并行执行 | pending | 4 个 agent 并行实现 |
+| 4 | 质量验收 | pending | 截图对比 + TypeScript 检查 |
+| 5 | 结果交付 | pending | 汇总报告 |
 
 ## Errors Encountered
 | Error | Attempt | Resolution |
 |-------|---------|------------|
+| 401 api-config load | 1 | 已修复 - getDesktopSession() 桌面模式绕过认证 |
+| 设置页跳出 AppShell | 1 | 已修复 - Sidebar 不导航，AppShell 内渲染 |
+| 素材库跳出 AppShell | 1 | 已修复 - asset-hub Tauri 模式用 AppShell 包裹 |

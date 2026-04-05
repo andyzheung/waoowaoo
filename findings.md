@@ -1,65 +1,44 @@
-# Findings: Waoowaoo 跨PC本地运行方案研究
+# Findings: Desktop UI 原型对齐
 
-## Current Tech Stack Summary
-- **Frontend**: Next.js 15 (App Router) + React 19 + Tailwind CSS v4 + TanStack Query
-- **Backend**: Next.js API Routes + BullMQ Workers (image/video/voice/text)
-- **Database**: MySQL 8.0 (Prisma ORM) + Redis 7 (cache/queue)
-- **Storage**: MinIO (S3-compatible)
-- **AI**: Vercel AI SDK + OpenAI/Google/OpenRouter/FAL/Bailian/SiliconFlow
-- **Media**: Remotion (video), Sharp (image), custom lipsync
-- **Auth**: NextAuth.js
-- **i18n**: next-intl (zh/en)
-- **Deploy**: Docker + Caddy
+## 架构发现
 
-## 已有参考文档 (ref-doc/)
-- tauri-migration-plan.md - Tauri桌面化迁移方案（之前的工作）
-- architecture-design.md
-- implementation-phases.md
-- risk-assessment.md
-- module-change-matrix.md
-- ui-redesign-brief.md
+### AppShell 架构
+- `src/components/workspace/AppShell.tsx` - 主布局容器
+- 包含: TitleBar + Sidebar + main content + PropsPanel + StatusBar
+- activeStage 状态控制当前视图（settings 在 AppShell 内渲染）
+- 深色主题 data-theme="dark"
 
-## 高保真原型 (.superdesign/design_iterations/prototype/)
-- 01-home.html - 首页
-- 02-workspace.html - 工作台编辑器（核心）
-- 03-asset-hub.html - 素材库
-- 04-settings.html - 设置页
-- workspace-parts/ - 共享组件和样式
+### 页面路由模式
+- Tauri 模式: 页面在 AppShell 内渲染
+- Web 模式: 使用 Navbar + glass-page 独立布局
+- 切换通过 `useTauriDetect()` hook
 
-## 当前运行模式
-- npm run dev - 开发模式（Next.js + Workers + Bull Board + Watchdog）
-- npm run build - 构建生产版本
-- npm run start - 生产环境运行
+### CSS 架构
+- 原型使用 `shared-styles.css` + `workspace-parts/variables.css` + `workspace-parts/layout.css`
+- 实际项目使用 CSS Modules + Tailwind CSS v4
+- 深色主题变量: `--bg-base`, `--text-primary`, `--accent-primary` 等
 
-## 技术架构分析总结
+## 原型分析
 
-### 当前运行模式
-- **开发模式**: `npm run dev` 启动 Next.js + Workers + Bull Board + Watchdog
-- **生产模式**: `npm run build` + `npm run start`
-- **外部依赖**: MySQL (13306), Redis (16379), MinIO (19000)
+### 00-landing (欢迎页)
+- hero 区域: badge + 标题 + 描述 + 输入框(故事描述)
+- 最近项目: 3个项目卡片 + 新建按钮
+- 工作台概览: 4个统计卡片(项目数、图片、视频、存储)
+- 已有 DesktopLanding.tsx 基本实现
 
-### 关键发现
-1. **本地存储已实现**: `LocalStorageProvider` 已存在，STORAGE_TYPE=local 即可使用
-2. **队列可替换**: p-queue 可替代 BullMQ + Redis
-3. **数据库可迁移**: Prisma 支持 SQLite
-4. **设计系统完整**: prototype 目录有完整 CSS 变量定义
+### 01-home (工作台/项目列表)
+- 顶部搜索栏 + 创建按钮
+- 4个统计卡片(总项目数、已生成图片、已生成视频、总费用)
+- 项目卡片网格: 渐变缩略图 + 标题 + 元信息 + 进度标签
+- 分类筛选: 全部/AI短剧/漫画/广告/MV
 
-### 跨PC同步方案分析
-方案对比：
-- 方案A: 文件同步 (OneDrive/iCloud/Resilio) - 最简单
-- 方案B: Git仓库同步 - 适合项目数据
-- 方案C: 自建小型同步服务 - 复杂度高
-- 方案D: SQLite + CRDT - 理想但复杂
+### 03-asset-hub (素材库)
+- **关键差异**: 原型是全屏网格卡片布局，不是列表
+- 顶部: 分类 tabs
+- 右上角: 新建资产按钮
+- 主区域: 大缩略图网格卡片(4列)
+- 右侧: 详情面板(选中资产后显示属性)
 
-推荐：方案A（文件同步）作为最小代价方案
-
-## Research Findings
-(待子任务执行后填充)
-
-## 相关 Skills (阶段1搜索结果)
-- `martinholovsky/claude-skills-generator@sqlite database expert` - SQLite 数据库专家
-- `abelv22/project-foundation@offline-sync` - 离线同步 (87 installs)
-- `itechmeat/llm-code@turso` - Turso (LibSQL)
-- `secondsky/claude-skills@cloudflare-d1` - Cloudflare D1
-
-这些Skills可作为参考，但本任务不直接调用。
+### 04-settings (设置页)
+- 左侧导航: 设置标题 + 分组导航(API配置等)
+- 右侧: API 配置表格布局(分左右两列展示不同供应商)

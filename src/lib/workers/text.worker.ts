@@ -4,7 +4,7 @@ import { queueRedis } from '@/lib/redis'
 import { executeAiTextStep } from '@/lib/ai-runtime'
 import { withInternalLLMStreamCallbacks, type InternalLLMStreamCallbacks } from '@/lib/llm-observe/internal-stream-context'
 import type { LLMStreamKind } from '@/lib/llm-observe/types'
-import { QUEUE_NAME } from '@/lib/task/queues'
+import { QUEUE_NAME, IS_DESKTOP_MODE, getDesktopConcurrency } from '@/lib/task/queues'
 import { TASK_TYPE, type TaskJobData } from '@/lib/task/types'
 import { buildPrompt, PROMPT_IDS } from '@/lib/prompt-i18n'
 import { resolveInsertPanelUserInput } from '@/lib/novel-promotion/insert-panel'
@@ -20,7 +20,7 @@ import {
   type PhotographyRule,
 } from '@/lib/storyboard-phases'
 import { getProjectModelConfig } from '@/lib/config-service'
-import { reportTaskProgress, reportTaskStreamChunk, withTaskLifecycle } from './shared'
+import { reportTaskProgress, reportTaskStreamChunk, reportTaskProgressContext, reportTaskStreamChunkContext, withTaskLifecycle, withTaskLifecycleContext, createTaskContext, type TaskJobContext } from './shared'
 import { assertTaskActive } from './utils'
 import { handleStoryToScriptTask } from './handlers/story-to-script'
 import { handleScriptToStoryboardTask } from './handlers/script-to-storyboard'
@@ -703,6 +703,12 @@ async function processTextTask(job: Job<TaskJobData>) {
 }
 
 export function createTextWorker() {
+  // 桌面模式禁用 BullMQ Worker
+  if (IS_DESKTOP_MODE) {
+    console.warn('[TextWorker] Desktop mode: BullMQ worker disabled')
+    return null as unknown as Worker<TaskJobData>
+  }
+
   return new Worker<TaskJobData>(
     QUEUE_NAME.TEXT,
     async (job) => await withTaskLifecycle(job, processTextTask),
@@ -711,4 +717,65 @@ export function createTextWorker() {
       concurrency: Number.parseInt(process.env.QUEUE_CONCURRENCY_TEXT || '10', 10) || 10,
     },
   )
+}
+
+// 桌面模式处理函数
+export async function processDesktopTextTask(data: TaskJobData): Promise<Record<string, unknown> | void> {
+  const ctx = createTaskContext(data, QUEUE_NAME.TEXT)
+  return await withTaskLifecycleContext(ctx, async () => await processTextTaskContext(ctx))
+}
+
+async function processTextTaskContext(ctx: TaskJobContext) {
+  await reportTaskProgressContext(ctx, 5, { stage: 'received' })
+
+  // 使用 fake job 复用现有 handlers
+  const fakeJob = { data: ctx.data, queueName: ctx.queueName } as Job<TaskJobData>
+
+  switch (ctx.data.type) {
+    case TASK_TYPE.STORY_TO_SCRIPT_RUN:
+      return await handleStoryToScriptTask(fakeJob)
+    case TASK_TYPE.SCRIPT_TO_STORYBOARD_RUN:
+      return await handleScriptToStoryboardTask(fakeJob)
+    case TASK_TYPE.VOICE_ANALYZE:
+      return await handleVoiceAnalyzeTask(fakeJob)
+    case TASK_TYPE.ANALYZE_NOVEL:
+      return await handleAnalyzeNovelTask(fakeJob)
+    case TASK_TYPE.AI_STORY_EXPAND:
+      return await handleAiStoryExpandTask(fakeJob)
+    case TASK_TYPE.CLIPS_BUILD:
+      return await handleClipsBuildTask(fakeJob)
+    case TASK_TYPE.SCREENPLAY_CONVERT:
+      return await handleScreenplayConvertTask(fakeJob)
+    case TASK_TYPE.EPISODE_SPLIT_LLM:
+      return await handleEpisodeSplitTask(fakeJob)
+    case TASK_TYPE.ANALYZE_GLOBAL:
+      return await handleAnalyzeGlobalTask(fakeJob)
+    case TASK_TYPE.AI_CREATE_CHARACTER:
+    case TASK_TYPE.AI_CREATE_LOCATION:
+    case TASK_TYPE.ASSET_HUB_AI_DESIGN_CHARACTER:
+    case TASK_TYPE.ASSET_HUB_AI_DESIGN_LOCATION:
+      return await handleAssetHubAIDesignTask(fakeJob)
+    case TASK_TYPE.ASSET_HUB_AI_MODIFY_CHARACTER:
+    case TASK_TYPE.ASSET_HUB_AI_MODIFY_LOCATION:
+    case TASK_TYPE.ASSET_HUB_AI_MODIFY_PROP:
+      return await handleAssetHubAIModifyTask(fakeJob)
+    case TASK_TYPE.AI_MODIFY_APPEARANCE:
+    case TASK_TYPE.AI_MODIFY_LOCATION:
+    case TASK_TYPE.AI_MODIFY_PROP:
+    case TASK_TYPE.AI_MODIFY_SHOT_PROMPT:
+    case TASK_TYPE.ANALYZE_SHOT_VARIANTS:
+      return await handleShotAITask(fakeJob)
+    case TASK_TYPE.CHARACTER_PROFILE_CONFIRM:
+    case TASK_TYPE.CHARACTER_PROFILE_BATCH_CONFIRM:
+      return await handleCharacterProfileTask(fakeJob)
+    case TASK_TYPE.REFERENCE_TO_CHARACTER:
+    case TASK_TYPE.ASSET_HUB_REFERENCE_TO_CHARACTER:
+      return await handleReferenceToCharacterTask(fakeJob)
+    case TASK_TYPE.REGENERATE_STORYBOARD_TEXT:
+      return await handleRegenerateStoryboardTextTask(fakeJob)
+    case TASK_TYPE.INSERT_PANEL:
+      return await handleInsertPanelTask(fakeJob)
+    default:
+      throw new Error(`Unsupported text task type: ${ctx.data.type}`)
+  }
 }

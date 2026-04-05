@@ -23,6 +23,42 @@ import type { NormalizedError } from '@/lib/errors/types'
 import { mapTaskSSEEventToRunEvents } from '@/lib/run-runtime/task-bridge'
 import { publishRunEvent } from '@/lib/run-runtime/publisher'
 import { RUN_EVENT_TYPE } from '@/lib/run-runtime/types'
+import { IS_DESKTOP_MODE, getInMemoryTask } from '@/lib/task/queues'
+
+// 统一的任务上下文接口（兼容 BullMQ Job 和内存任务）
+export interface TaskJobContext {
+  data: TaskJobData
+  queueName: string
+  opts: {
+    attempts?: number
+    backoff?: number | { type?: string; delay?: number }
+  }
+  attemptsMade: number
+}
+
+// 将 BullMQ Job 转换为 TaskJobContext
+function jobToContext(job: Job<TaskJobData>): TaskJobContext {
+  return {
+    data: job.data,
+    queueName: job.queueName,
+    opts: {
+      attempts: job.opts?.attempts,
+      backoff: job.opts?.backoff,
+    },
+    attemptsMade: job.attemptsMade,
+  }
+}
+
+// 从内存任务创建上下文
+function createMemoryContext(data: TaskJobData, queueName: string): TaskJobContext {
+  const memTask = getInMemoryTask(data.taskId)
+  return {
+    data,
+    queueName,
+    opts: memTask?.opts || { attempts: 5 },
+    attemptsMade: memTask?.attemptsMade || 0,
+  }
+}
 
 function toObject(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
@@ -225,20 +261,21 @@ async function publishStreamEvent(params: {
   })
 }
 
-function resolveQueueAttempts(job: Job<TaskJobData>): number {
-  const attempts = (job.opts?.attempts ?? 1)
+// 使用统一的 TaskJobContext
+function resolveQueueAttempts(ctx: TaskJobContext): number {
+  const attempts = (ctx.opts?.attempts ?? 1)
   const value = typeof attempts === 'number' && Number.isFinite(attempts) ? Math.floor(attempts) : 1
   return Math.max(1, value)
 }
 
-function resolveAttemptsMade(job: Job<TaskJobData>): number {
-  const attemptsMade = job.attemptsMade
+function resolveAttemptsMade(ctx: TaskJobContext): number {
+  const attemptsMade = ctx.attemptsMade
   const value = typeof attemptsMade === 'number' && Number.isFinite(attemptsMade) ? Math.floor(attemptsMade) : 0
   return Math.max(0, value)
 }
 
-function resolveNextBackoffMs(job: Job<TaskJobData>, failedAttempt: number): number | null {
-  const backoff = job.opts?.backoff
+function resolveNextBackoffMs(ctx: TaskJobContext, failedAttempt: number): number | null {
+  const backoff = ctx.opts?.backoff
   if (typeof backoff === 'number' && Number.isFinite(backoff) && backoff > 0) {
     return Math.floor(backoff)
   }
@@ -259,7 +296,7 @@ function resolveNextBackoffMs(job: Job<TaskJobData>, failedAttempt: number): num
 }
 
 function shouldRetryInQueue(params: {
-  job: Job<TaskJobData>
+  ctx: TaskJobContext
   normalizedError: NormalizedError
 }): {
   enabled: boolean
@@ -267,14 +304,14 @@ function shouldRetryInQueue(params: {
   maxAttempts: number
   nextBackoffMs: number | null
 } {
-  const maxAttempts = resolveQueueAttempts(params.job)
-  const failedAttempt = resolveAttemptsMade(params.job) + 1
+  const maxAttempts = resolveQueueAttempts(params.ctx)
+  const failedAttempt = resolveAttemptsMade(params.ctx) + 1
   const enabled = params.normalizedError.retryable && failedAttempt < maxAttempts
   return {
     enabled,
     failedAttempt,
     maxAttempts,
-    nextBackoffMs: resolveNextBackoffMs(params.job, failedAttempt),
+    nextBackoffMs: resolveNextBackoffMs(params.ctx, failedAttempt),
   }
 }
 
@@ -316,10 +353,14 @@ async function resolveProjectNameForLogging(projectId: string): Promise<void> {
   }
 }
 
-export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Job<TaskJobData>) => Promise<Record<string, unknown> | void>) {
-  const data = job.data
+// 统一的生命周期处理函数
+async function withTaskLifecycleInternal(
+  ctx: TaskJobContext,
+  handler: (ctx: TaskJobContext) => Promise<Record<string, unknown> | void>
+) {
+  const data = ctx.data
   const taskId = data.taskId
-  const logger = buildWorkerLogger(data, job.queueName)
+  const logger = buildWorkerLogger(data, ctx.queueName)
   const startedAt = Date.now()
   let billingInfo = (data.billingInfo || null) as TaskBillingInfo | null
 
@@ -335,7 +376,7 @@ export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Jo
       action: 'worker.start',
       message: 'worker started',
       details: {
-        queue: job.queueName,
+        queue: ctx.queueName,
         taskType: data.type,
         targetType: data.targetType,
         targetId: data.targetId,
@@ -365,7 +406,7 @@ export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Jo
       return
     }
     const processingPayload = withFlowFields(data, {
-      queue: job.queueName,
+      queue: ctx.queueName,
       stage: 'received',
       stageLabel: getTaskStageLabel('received'),
       displayMode: 'loading',
@@ -411,7 +452,7 @@ export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Jo
       },
     })
 
-    const { result, textUsage } = await withTextUsageCollection(async () => await handler(job))
+    const { result, textUsage } = await withTextUsageCollection(async () => await handler(ctx))
     if (billingInfo?.billable) {
       billingInfo = (await settleTaskBilling({
         id: taskId,
@@ -483,7 +524,7 @@ export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Jo
 
     const normalizedError = normalizeAnyError(error, { context: 'worker' })
     const retryDecision = shouldRetryInQueue({
-      job,
+      ctx,
       normalizedError,
     })
     const errorCauseChain = buildErrorCauseChain(error)
@@ -495,7 +536,7 @@ export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Jo
       provider: normalizedError.provider || undefined,
       durationMs: Date.now() - startedAt,
       details: {
-        queue: job.queueName,
+        queue: ctx.queueName,
         taskType: data.type,
         targetType: data.targetType,
         targetId: data.targetId,
@@ -534,7 +575,7 @@ export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Jo
         retryable: normalizedError.retryable,
         durationMs: Date.now() - startedAt,
         details: {
-          queue: job.queueName,
+          queue: ctx.queueName,
           taskType: data.type,
           targetType: data.targetType,
           targetId: data.targetId,
@@ -580,7 +621,7 @@ export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Jo
           action: 'worker.retry.progress_publish_failed',
           message: 'failed to publish retry progress event',
           details: {
-            queue: job.queueName,
+            queue: ctx.queueName,
             taskType: data.type,
             taskId,
           },
@@ -639,10 +680,33 @@ export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Jo
     // Re-throw as UnrecoverableError so BullMQ records the job as failed
     // (without this, BullMQ thinks the job succeeded and never logs failure)
     // UnrecoverableError prevents BullMQ auto-retry since we already handle task state in app layer
+    // 桌面模式: 直接抛出原始错误
+    if (IS_DESKTOP_MODE) {
+      throw (error instanceof Error ? error : new Error(normalizedError.message || 'Task failed'))
+    }
     throw new UnrecoverableError(normalizedError.message || 'Task failed')
   } finally {
     clearInterval(heartbeatTimer)
   }
+}
+
+// BullMQ Job 版本（向后兼容）
+export async function withTaskLifecycle(job: Job<TaskJobData>, handler: (job: Job<TaskJobData>) => Promise<Record<string, unknown> | void>) {
+  const ctx = jobToContext(job)
+  return await withTaskLifecycleInternal(ctx, async () => await handler(job))
+}
+
+// TaskJobContext 版本（桌面模式）
+export async function withTaskLifecycleContext(
+  ctx: TaskJobContext,
+  handler: (ctx: TaskJobContext) => Promise<Record<string, unknown> | void>
+) {
+  return await withTaskLifecycleInternal(ctx, handler)
+}
+
+// 从 TaskJobData 创建上下文（桌面模式）
+export function createTaskContext(data: TaskJobData, queueName: string): TaskJobContext {
+  return createMemoryContext(data, queueName)
 }
 
 export async function reportTaskProgress(job: Job<TaskJobData>, progress: number, payload?: Record<string, unknown>) {
@@ -698,6 +762,64 @@ export async function reportTaskProgress(job: Job<TaskJobData>, progress: number
   })
 }
 
+// TaskJobContext 版本的 reportTaskProgress（桌面模式）
+export async function reportTaskProgressContext(
+  ctx: TaskJobContext,
+  progress: number,
+  payload?: Record<string, unknown>
+) {
+  const value = Math.max(0, Math.min(99, Math.floor(progress)))
+  const logger = buildWorkerLogger(ctx.data, ctx.queueName)
+  const nextPayload: Record<string, unknown> = withFlowFields(ctx.data, payload)
+  const stage = typeof nextPayload.stage === 'string' ? nextPayload.stage : null
+  if (stage && typeof nextPayload.stageLabel !== 'string') {
+    nextPayload.stageLabel = getTaskStageLabel(stage)
+  }
+  if (typeof nextPayload.displayMode !== 'string') {
+    nextPayload.displayMode = 'loading'
+  }
+  if (typeof nextPayload.message !== 'string') {
+    nextPayload.message = buildTaskProgressMessage({
+      eventType: TASK_EVENT_TYPE.PROGRESS,
+      taskType: ctx.data.type,
+      progress: value,
+      payload: nextPayload,
+    })
+  }
+
+  logger.info({
+    action: 'worker.progress',
+    message: 'worker progress update',
+    details: {
+      progress: value,
+      ...nextPayload,
+    },
+  })
+
+  const updated = await tryUpdateTaskProgress(ctx.data.taskId, value, nextPayload)
+  if (!updated) {
+    return
+  }
+  await publishLifecycleEvent({
+    taskId: ctx.data.taskId,
+    projectId: ctx.data.projectId,
+    userId: ctx.data.userId,
+    type: TASK_EVENT_TYPE.PROGRESS,
+    taskType: ctx.data.type,
+    targetType: ctx.data.targetType,
+    targetId: ctx.data.targetId,
+    episodeId: ctx.data.episodeId || null,
+    payload: {
+      progress: value,
+      ...nextPayload,
+      trace: {
+        requestId: ctx.data.trace?.requestId || null,
+      },
+    },
+    persist: shouldPersistRunStreamReplay(ctx.data.type),
+  })
+}
+
 export async function reportTaskStreamChunk(
   job: Job<TaskJobData>,
   chunk: LLMStreamChunk,
@@ -726,5 +848,37 @@ export async function reportTaskStreamChunk(
       },
     },
     persist: shouldPersistRunStreamReplay(job.data.type),
+  })
+}
+
+// TaskJobContext 版本的 reportTaskStreamChunk（桌面模式）
+export async function reportTaskStreamChunkContext(
+  ctx: TaskJobContext,
+  chunk: LLMStreamChunk,
+  payload?: Record<string, unknown>,
+) {
+  const mergedPayload: Record<string, unknown> = withFlowFields(ctx.data, {
+    ...(payload || {}),
+    displayMode: 'detail',
+    stream: chunk,
+    done: false,
+    message: payload?.message || (chunk.kind === 'reasoning' ? 'progress.runtime.llm.reasoning' : 'progress.runtime.llm.output'),
+  })
+
+  await publishStreamEvent({
+    taskId: ctx.data.taskId,
+    projectId: ctx.data.projectId,
+    userId: ctx.data.userId,
+    taskType: ctx.data.type,
+    targetType: ctx.data.targetType,
+    targetId: ctx.data.targetId,
+    episodeId: ctx.data.episodeId || null,
+    payload: {
+      ...mergedPayload,
+      trace: {
+        requestId: ctx.data.trace?.requestId || null,
+      },
+    },
+    persist: shouldPersistRunStreamReplay(ctx.data.type),
   })
 }

@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { redis } from '@/lib/redis'
+import { redis, IS_DESKTOP_MODE, desktopRedis } from '@/lib/redis'
 import {
   TASK_EVENT_TYPE,
   TASK_SSE_EVENT_TYPE,
@@ -225,6 +225,18 @@ export function getProjectChannel(projectId: string) {
   return `${CHANNEL_PREFIX}${projectId}`
 }
 
+/**
+ * 发布消息到频道
+ * 桌面模式使用 EventBus，Web 模式使用 Redis
+ */
+async function publishToChannel(channel: string, message: string): Promise<void> {
+  if (IS_DESKTOP_MODE) {
+    await desktopRedis.publish(channel, message)
+  } else {
+    await redis.publish(channel, message)
+  }
+}
+
 async function mirrorTaskEventToRun(message: SSEEvent) {
   if (message.taskType && TASK_TYPES_WITH_DIRECT_RUN_EVENTS.has(message.taskType)) {
     return
@@ -278,7 +290,7 @@ export async function publishTaskLifecycleEvent(params: {
     payload: params.payload || null,
   })
 
-  await redis.publish(getProjectChannel(params.projectId), JSON.stringify(message))
+  await publishToChannel(getProjectChannel(params.projectId), JSON.stringify(message))
   await mirrorTaskEventToRun(message)
   return message
 }
@@ -351,7 +363,7 @@ export async function publishTaskStreamEvent(params: {
     payload: normalizedPayload,
   })
 
-  await redis.publish(getProjectChannel(params.projectId), JSON.stringify(message))
+  await publishToChannel(getProjectChannel(params.projectId), JSON.stringify(message))
   await mirrorTaskEventToRun(message)
   return message
 }

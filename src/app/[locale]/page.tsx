@@ -8,18 +8,26 @@ import { useRouter } from '@/i18n/navigation'
 import Navbar from '@/components/Navbar'
 import { Link } from '@/i18n/navigation'
 import { buildAuthenticatedHomeTarget } from '@/lib/home/default-route'
+import { useTauriDetect } from '@/custom/tauri/platform'
+import DesktopLanding from './DesktopLanding'
 
 export default function Home() {
   const t = useTranslations('landing')
+  const isTauri = useTauriDetect()
   const { data: session, status } = useSession()
   const router = useRouter()
 
-  // 已登录用户自动跳转到 home
+  // 已登录用户自动跳转到 home（仅 Web 模式）
   useEffect(() => {
-    if (status === 'authenticated') {
+    if (!isTauri && status === 'authenticated') {
       router.replace(buildAuthenticatedHomeTarget())
     }
-  }, [status, router])
+  }, [isTauri, status, router])
+
+  // 桌面模式：跳过认证，直接显示桌面 Landing
+  if (isTauri) {
+    return <DesktopLanding />
+  }
 
   // session 加载中或已登录（即将跳转），不渲染落地页，避免闪烁
   if (status !== 'unauthenticated') {
@@ -28,7 +36,7 @@ export default function Home() {
         <div className="flex flex-col items-center gap-4">
           <Image
             src="/logo-small.png?v=1"
-            alt="waoowaoo"
+            alt="waoo"
             width={80}
             height={80}
             className="animate-pulse"

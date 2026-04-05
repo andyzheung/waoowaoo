@@ -167,12 +167,36 @@ export function serverError(message = 'Internal server error') {
 // ============================================================
 
 /**
+ * 桌面模式：返回本地默认用户 Session
+ * 桌面端无认证流程，使用固定的本地用户
+ */
+const DESKTOP_USER_ID = 'desktop-local-user'
+const DESKTOP_USER_NAME = 'Desktop User'
+
+async function getDesktopSession(): Promise<AuthSession | null> {
+    if (process.env.APP_MODE !== 'desktop') return null
+
+    // 确保本地用户存在（首次访问时自动创建）
+    await withPrismaRetry(() =>
+        prisma.user.upsert({
+            where: { name: DESKTOP_USER_NAME },
+            update: {},
+            create: { id: DESKTOP_USER_ID, name: DESKTOP_USER_NAME },
+        })
+    )
+
+    return { user: { id: DESKTOP_USER_ID, name: DESKTOP_USER_NAME } }
+}
+
+/**
  * 验证用户 Session
  * @returns session 或 null
  */
 export async function getAuthSession(): Promise<AuthSession | null> {
     const internalSession = await getInternalTaskSession()
     if (internalSession) return internalSession
+    const desktopSession = await getDesktopSession()
+    if (desktopSession) return desktopSession
     const session = await getServerSession(authOptions)
     return session as AuthSession | null
 }

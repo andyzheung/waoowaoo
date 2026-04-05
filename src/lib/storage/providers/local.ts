@@ -5,8 +5,26 @@ import { normalizeKey, toFetchableUrl } from '@/lib/storage/utils'
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || './data/uploads'
 
+/**
+ * Check if a path is absolute (cross-platform)
+ */
+function isAbsolutePath(p: string): boolean {
+  // Unix absolute path starts with /
+  // Windows absolute path starts with drive letter (e.g., C:\)
+  return path.isAbsolute(p)
+}
+
+/**
+ * Resolve upload path - supports both relative and absolute paths
+ * - Relative paths: resolved relative to process.cwd()
+ * - Absolute paths: used directly (e.g., Tauri appDataDir)
+ */
 function resolveUploadPath(key: string): string {
-  return path.join(process.cwd(), UPLOAD_DIR, normalizeKey(key))
+  const normalizedKey = normalizeKey(key)
+  if (isAbsolutePath(UPLOAD_DIR)) {
+    return path.join(UPLOAD_DIR, normalizedKey)
+  }
+  return path.join(process.cwd(), UPLOAD_DIR, normalizedKey)
 }
 
 export class LocalStorageProvider implements StorageProvider {
@@ -18,6 +36,17 @@ export class LocalStorageProvider implements StorageProvider {
     await fs.mkdir(path.dirname(filePath), { recursive: true })
     await fs.writeFile(filePath, params.body)
     return { key: normalizedKey }
+  }
+
+  /**
+   * Get the base upload directory path
+   * Useful for Tauri/desktop mode to know where files are stored
+   */
+  static getUploadDir(): string {
+    if (isAbsolutePath(UPLOAD_DIR)) {
+      return UPLOAD_DIR
+    }
+    return path.join(process.cwd(), UPLOAD_DIR)
   }
 
   async deleteObject(key: string): Promise<void> {

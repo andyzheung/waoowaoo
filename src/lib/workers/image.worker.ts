@@ -1,9 +1,9 @@
 import { Worker, type Job } from 'bullmq'
 import { queueRedis } from '@/lib/redis'
-import { QUEUE_NAME } from '@/lib/task/queues'
+import { QUEUE_NAME, IS_DESKTOP_MODE, getDesktopConcurrency } from '@/lib/task/queues'
 import { TASK_TYPE, type TaskJobData } from '@/lib/task/types'
 import { getUserWorkflowConcurrencyConfig } from '@/lib/config-service'
-import { reportTaskProgress, withTaskLifecycle } from './shared'
+import { reportTaskProgress, reportTaskProgressContext, withTaskLifecycle, withTaskLifecycleContext, createTaskContext, type TaskJobContext } from './shared'
 import { withUserConcurrencyGate } from './user-concurrency-gate'
 import {
   handleAssetHubImageTask,
@@ -47,7 +47,14 @@ async function processImageTask(job: Job<TaskJobData>) {
   }
 }
 
+// BullMQ Worker 版本（Web 模式）
 export function createImageWorker() {
+  // 桌面模式禁用 BullMQ Worker
+  if (IS_DESKTOP_MODE) {
+    console.warn('[ImageWorker] Desktop mode: BullMQ worker disabled')
+    return null as unknown as Worker<TaskJobData>
+  }
+
   return new Worker<TaskJobData>(
     QUEUE_NAME.IMAGE,
     async (job) => await withTaskLifecycle(job, async (taskJob) => {
@@ -64,4 +71,22 @@ export function createImageWorker() {
       concurrency: Number.parseInt(process.env.QUEUE_CONCURRENCY_IMAGE || '20', 10) || 20,
     },
   )
+}
+
+// 桌面模式处理函数
+export async function processDesktopImageTask(data: TaskJobData): Promise<Record<string, unknown> | void> {
+  const ctx = createTaskContext(data, QUEUE_NAME.IMAGE)
+  return await withTaskLifecycleContext(ctx, async () => {
+    const workflowConcurrency = await getUserWorkflowConcurrencyConfig(data.userId)
+    return await withUserConcurrencyGate({
+      scope: 'image',
+      userId: data.userId,
+      limit: Math.min(workflowConcurrency.image, getDesktopConcurrency('image')),
+      run: async () => {
+        // 创建 fake job 用于复用现有 handler
+        const fakeJob = { data, queueName: QUEUE_NAME.IMAGE } as Job<TaskJobData>
+        return await processImageTask(fakeJob)
+      },
+    })
+  })
 }

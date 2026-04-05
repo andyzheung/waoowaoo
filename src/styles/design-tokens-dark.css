@@ -1,0 +1,278 @@
+/* ==========================================================================
+   Design Tokens - Dark OLED Cinema Theme
+
+   Source: .superdesign/design_iterations/prototype/shared-styles.css
+   Purpose: Centralized design tokens for waoowaoo AI Studio
+   Usage: Import this file in your main CSS/JS entry point
+   ========================================================================== */
+
+/* Google Fonts import moved to globals.css to comply with CSS @import rules */
+
+/* ==========================================================================
+   Design Tokens (CSS Custom Properties)
+   ========================================================================== */
+:root {
+  /* === Layout Dimensions === */
+  --titlebar-h: 40px;
+  --statusbar-h: 28px;
+  --sidebar-collapsed: 56px;
+  --sidebar-expanded: 240px;
+  --right-panel-w: 320px;
+  --tab-h: 42px;
+  --timeline-h: 100px;
+
+  /* === Backgrounds === */
+  --bg-base: #0A0A0F;
+  --bg-panel: #12121A;
+  --bg-elevated: #1A1A25;
+  --bg-sidebar: #0E0E16;
+  --bg-titlebar: #08080D;
+  --bg-statusbar: #08080D;
+  --bg-input: #0F0F18;
+  --bg-hover: rgba(99, 102, 241, 0.08);
+  --bg-active: rgba(99, 102, 241, 0.12);
+
+  /* === Accent Colors === */
+  --accent-primary: #6366F1;
+  --accent-primary-hover: #7578F5;
+  --accent-primary-active: #5558E8;
+  --accent-ai: #A855F7;
+  --accent-ai-hover: #B96DF8;
+  --accent-cta: #6366F1;
+  --accent-gradient: linear-gradient(135deg, #6366F1, #A855F7);
+  --accent-gradient-hover: linear-gradient(135deg, #7578F5, #B96DF8);
+  --gradient-ai: linear-gradient(135deg, #6366F1, #A855F7);
+
+  /* === Semantic Colors === */
+  --color-success: #22C55E;
+  --color-warning: #F59E0B;
+  --color-error: #EF4444;
+  --color-info: #3B82F6;
+
+  /* Legacy aliases for compatibility */
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --error: #EF4444;
+
+  /* === Text === */
+  --text-primary: #F0F0F5;
+  --text-secondary: #9494A8;
+  --text-tertiary: #5C5C72;
+  --text-inverse: #0A0A0F;
+
+  /* === Borders === */
+  --border-weak: #1E1E2A;
+  --border-default: #2A2A38;
+  --border-strong: #3A3A4C;
+  --border-accent: #6366F1;
+  --border-subtle: #1E1E2A;
+
+  /* === Shadows === */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.6);
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.7);
+  --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.15);
+  --shadow-glow-ai: 0 0 20px rgba(168, 85, 247, 0.15);
+
+  /* === Typography === */
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --text-xs: 0.6875rem;   /* 11px */
+  --text-sm: 0.75rem;     /* 12px */
+  --text-base: 0.8125rem; /* 13px */
+  --text-md: 0.875rem;    /* 14px */
+  --text-lg: 1rem;        /* 16px */
+  --text-xl: 1.25rem;     /* 20px */
+  --text-2xl: 1.5rem;     /* 24px */
+  --text-3xl: 2rem;       /* 32px */
+
+  /* === Spacing === */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* === Radii === */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+
+  /* === Transitions === */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 350ms;
+
+  /* ==========================================================================
+     Legacy Aliases (dark- prefix for backward compatibility)
+     ========================================================================== */
+
+  /* Backgrounds */
+  --dark-bg-base: var(--bg-base);
+  --dark-bg-panel: var(--bg-panel);
+  --dark-bg-elevated: var(--bg-elevated);
+  --dark-bg-sidebar: var(--bg-sidebar);
+  --dark-bg-titlebar: var(--bg-titlebar);
+  --dark-bg-statusbar: var(--bg-statusbar);
+  --dark-bg-input: var(--bg-input);
+  --dark-bg-hover: var(--bg-hover);
+  --dark-bg-active: var(--bg-active);
+
+  /* Accents */
+  --dark-accent-primary: var(--accent-primary);
+  --dark-accent-primary-hover: var(--accent-primary-hover);
+  --dark-accent-primary-active: var(--accent-primary-active);
+  --dark-accent-ai: var(--accent-ai);
+  --dark-accent-ai-hover: var(--accent-ai-hover);
+  --dark-accent-cta: var(--accent-cta);
+  --dark-accent-gradient: var(--accent-gradient);
+  --dark-accent-gradient-hover: var(--accent-gradient-hover);
+
+  /* Semantic Colors */
+  --dark-color-success: var(--color-success);
+  --dark-color-warning: var(--color-warning);
+  --dark-color-error: var(--color-error);
+  --dark-color-info: var(--color-info);
+
+  /* Text */
+  --dark-text-primary: var(--text-primary);
+  --dark-text-secondary: var(--text-secondary);
+  --dark-text-tertiary: var(--text-tertiary);
+  --dark-text-inverse: var(--text-inverse);
+
+  /* Borders */
+  --dark-border-weak: var(--border-weak);
+  --dark-border-default: var(--border-default);
+  --dark-border-strong: var(--border-strong);
+  --dark-border-accent: var(--border-accent);
+
+  /* Shadows */
+  --dark-shadow-sm: var(--shadow-sm);
+  --dark-shadow-md: var(--shadow-md);
+  --dark-shadow-lg: var(--shadow-lg);
+  --dark-shadow-xl: var(--shadow-xl);
+  --dark-shadow-glow: var(--shadow-glow);
+  --dark-shadow-glow-ai: var(--shadow-glow-ai);
+
+  /* Typography */
+  --dark-font-heading: var(--font-heading);
+  --dark-font-body: var(--font-body);
+  --dark-font-mono: var(--font-mono);
+
+  --dark-text-xs: var(--text-xs);
+  --dark-text-sm: var(--text-sm);
+  --dark-text-base: var(--text-base);
+  --dark-text-md: var(--text-md);
+  --dark-text-lg: var(--text-lg);
+  --dark-text-xl: var(--text-xl);
+  --dark-text-2xl: var(--text-2xl);
+  --dark-text-3xl: var(--text-3xl);
+
+  /* Spacing */
+  --dark-space-1: var(--space-1);
+  --dark-space-2: var(--space-2);
+  --dark-space-3: var(--space-3);
+  --dark-space-4: var(--space-4);
+  --dark-space-5: var(--space-5);
+  --dark-space-6: var(--space-6);
+  --dark-space-8: var(--space-8);
+  --dark-space-10: var(--space-10);
+  --dark-space-12: var(--space-12);
+
+  /* Radii */
+  --dark-radius-sm: var(--radius-sm);
+  --dark-radius-md: var(--radius-md);
+  --dark-radius-lg: var(--radius-lg);
+  --dark-radius-xl: var(--radius-xl);
+  --dark-radius-2xl: var(--radius-2xl);
+  --dark-radius-full: var(--radius-full);
+
+  /* Layout */
+  --dark-titlebar-h: var(--titlebar-h);
+  --dark-sidebar-collapsed: var(--sidebar-collapsed);
+  --dark-sidebar-expanded: var(--sidebar-expanded);
+  --dark-statusbar-h: var(--statusbar-h);
+
+  /* Transitions */
+  --dark-ease-out: var(--ease-out);
+  --dark-ease-in-out: var(--ease-in-out);
+  --dark-duration-fast: var(--duration-fast);
+  --dark-duration-normal: var(--duration-normal);
+  --dark-duration-slow: var(--duration-slow);
+}
+
+/* ==========================================================================
+   Keyframe Animations
+   ========================================================================== */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 8px rgba(99, 102, 241, 0.2); }
+  50% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Legacy animation names (dark- prefix) */
+@keyframes dark-fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dark-slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes dark-slideDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes dark-scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes dark-pulse-glow { 0%, 100% { box-shadow: 0 0 8px rgba(99, 102, 241, 0.2); } 50% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); } }
+@keyframes dark-shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@keyframes dark-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes dark-gradient-shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }

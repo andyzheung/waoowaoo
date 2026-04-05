@@ -1,0 +1,11 @@
+// Workspace Components
+export { default as AppShell, useWorkspace } from './AppShell'
+export { default as TitleBar } from './TitleBar'
+export { default as Sidebar } from './Sidebar'
+export { default as PropsPanel } from './PropsPanel'
+export { default as StatusBar } from './StatusBar'
+export { default as StageTabs } from './StageTabs'
+export type { StageId } from './StageTabs'
+export { Timeline } from './Timeline'
+export type { TimelineProps, TimelineCard } from './Timeline'
+export { default as CanvasViewport } from './CanvasViewport'

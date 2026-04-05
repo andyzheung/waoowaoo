@@ -5,6 +5,7 @@ import {
   AudioLines,
   BadgeCheck,
   BarChart3,
+  Bell,
   BookOpen,
   Bookmark,
   Box,
@@ -36,6 +37,7 @@ import {
   FolderOpen,
   Globe,
   GripVertical,
+  Home,
   Image,
   ImagePlus,
   Info,
@@ -48,6 +50,7 @@ import {
   Mic,
   Minus,
   Monitor,
+  Moon,
   Pause,
   Pencil,
   Play,
@@ -59,6 +62,7 @@ import {
   Settings,
   Sparkles,
   SquarePen,
+  Sun,
   Trash2,
   TriangleAlert,
   Unplug,
@@ -186,6 +190,10 @@ export const iconRegistry = {
   film: Film,
   folderOpen: FolderOpen,
   gripVertical: GripVertical,
+  home: Home,
+  bell: Bell,
+  sun: Sun,
+  moon: Moon,
 } as const satisfies Record<string, LucideIcon>
 
 export type AppIconName = keyof typeof iconRegistry

@@ -95,6 +95,10 @@
   --sidebar-collapsed: 56px;
   --sidebar-expanded: 240px;
   --statusbar-h: 28px;
+  --right-panel-w: 320px;
+  --tab-h: 42px;
+  --right-panel-w: 320px;
+  --tab-h: 42px;
 
   /* Transitions */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

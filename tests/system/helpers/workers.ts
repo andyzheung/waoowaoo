@@ -3,9 +3,9 @@ import type { TaskJobData } from '@/lib/task/types'
 
 export type SystemWorkerScope = 'image' | 'video' | 'voice' | 'text'
 
-export type SystemWorkers = Partial<Record<SystemWorkerScope, Worker<TaskJobData>>>
+export type SystemWorkers = Partial<Record<SystemWorkerScope, Worker<TaskJobData> | null>>
 
-async function createWorker(scope: SystemWorkerScope): Promise<Worker<TaskJobData>> {
+async function createWorker(scope: SystemWorkerScope): Promise<Worker<TaskJobData> | null> {
   if (scope === 'image') {
     const mod = await import('@/lib/workers/image.worker')
     return mod.createImageWorker()
@@ -26,7 +26,9 @@ export async function startSystemWorkers(scopes: ReadonlyArray<SystemWorkerScope
   const started: SystemWorkers = {}
   for (const scope of scopes) {
     const worker = await createWorker(scope)
-    await worker.waitUntilReady()
+    if (worker) {
+      await worker.waitUntilReady()
+    }
     started[scope] = worker
   }
   return started

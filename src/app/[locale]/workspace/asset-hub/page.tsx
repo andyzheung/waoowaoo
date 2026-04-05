@@ -27,10 +27,14 @@ import { queryKeys } from '@/lib/query/keys'
 import { AppIcon } from '@/components/ui/icons'
 import { Link } from '@/i18n/navigation'
 import { useImageGenerationCount } from '@/lib/image-generation/use-image-generation-count'
+import { useTauriDetect } from '@/custom/tauri/platform'
+import { AppShell } from '@/components/workspace'
+import DesktopAssetHub from './DesktopAssetHub'
 
 export default function AssetHubPage() {
     const t = useTranslations('assetHub')
     const queryClient = useQueryClient()
+    const isTauri = useTauriDetect()
     const { count: characterGenerationCount } = useImageGenerationCount('character')
     const { count: locationGenerationCount } = useImageGenerationCount('location')
 
@@ -450,21 +454,19 @@ export default function AssetHubPage() {
         }
     }
 
-    return (
-        <div className="glass-page min-h-screen">
-            <Navbar />
-            <div className="max-w-7xl mx-auto px-4 py-6">
-                {/* 页面标题 */}
-                <div className="mb-6">
-                    <h1 className="text-2xl font-bold text-[var(--glass-text-primary)]">{t('title')}</h1>
-                    <p className="text-sm text-[var(--glass-text-secondary)] mt-1">{t('description')}</p>
-                    <p className="text-xs text-[var(--glass-text-tertiary)] mt-2 flex items-center gap-1">
-                        <AppIcon name="info" className="w-3.5 h-3.5" />
-                        {t('modelHint')}
-                        <Link href={{ pathname: '/profile' }} className="text-[var(--glass-tone-info-fg)] hover:underline">{t('modelHintLink')}</Link>
-                        {t('modelHintSuffix')}
-                    </p>
-                </div>
+    const pageContent = (
+        <><div className={isTauri ? 'p-6 h-full overflow-y-auto' : 'max-w-7xl mx-auto px-4 py-6'}>
+            {/* 页面标题 */}
+            <div className="mb-6">
+                <h1 className="text-2xl font-bold text-[var(--glass-text-primary)]">{t('title')}</h1>
+                <p className="text-sm text-[var(--glass-text-secondary)] mt-1">{t('description')}</p>
+                <p className="text-xs text-[var(--glass-text-tertiary)] mt-2 flex items-center gap-1">
+                    <AppIcon name="info" className="w-3.5 h-3.5" />
+                    {t('modelHint')}
+                    <Link href={{ pathname: '/profile' }} className="text-[var(--glass-tone-info-fg)] hover:underline">{t('modelHintLink')}</Link>
+                    {t('modelHintSuffix')}
+                </p>
+            </div>
 
                 <div className="flex gap-6">
                     {/* 左侧文件夹树 */}
@@ -656,6 +658,150 @@ export default function AssetHubPage() {
                     onSelect={handleVoiceSelect}
                 />
             )}
+        </>
+    )
+
+    // ── Shared modals (used by both Web and Desktop) ──────────────────────────
+    const modals = (
+        <>
+            {showAddCharacter && (
+                <CharacterCreationModal
+                    mode="asset-hub"
+                    folderId={selectedFolderId}
+                    onClose={() => setShowAddCharacter(false)}
+                    onSuccess={() => {
+                        setShowAddCharacter(false)
+                        queryClient.invalidateQueries({ queryKey: queryKeys.globalAssets.characters() })
+                        refreshAssets()
+                    }}
+                />
+            )}
+            {showAddLocation && (
+                <LocationCreationModal
+                    mode="asset-hub"
+                    folderId={selectedFolderId}
+                    onClose={() => setShowAddLocation(false)}
+                    onSuccess={() => {
+                        setShowAddLocation(false)
+                        queryClient.invalidateQueries({ queryKey: queryKeys.globalAssets.locations() })
+                        refreshAssets()
+                    }}
+                />
+            )}
+            {showAddProp && (
+                <PropCreationModal
+                    mode="asset-hub"
+                    folderId={selectedFolderId}
+                    onClose={() => setShowAddProp(false)}
+                    onSuccess={() => {
+                        setShowAddProp(false)
+                        refreshAssets()
+                    }}
+                />
+            )}
+            {previewImage && (
+                <ImagePreviewModal
+                    imageUrl={previewImage}
+                    onClose={() => setPreviewImage(null)}
+                />
+            )}
+            {imageEditModal && (
+                <ImageEditModal
+                    type={imageEditModal.type}
+                    name={imageEditModal.name}
+                    onClose={() => setImageEditModal(null)}
+                    onConfirm={handleImageEdit}
+                />
+            )}
+            {voiceDesignCharacter && (
+                <VoiceDesignDialog
+                    isOpen={!!voiceDesignCharacter}
+                    speaker={voiceDesignCharacter.name}
+                    hasExistingVoice={voiceDesignCharacter.hasExistingVoice}
+                    onClose={() => setVoiceDesignCharacter(null)}
+                    onSave={handleVoiceDesignSave}
+                />
+            )}
+            {characterEditModal && (
+                <CharacterEditModal
+                    mode="asset-hub"
+                    characterId={characterEditModal.characterId}
+                    characterName={characterEditModal.characterName}
+                    appearanceId={characterEditModal.appearanceId}
+                    appearanceIndex={characterEditModal.appearanceIndex}
+                    changeReason={characterEditModal.changeReason}
+                    description={characterEditModal.description}
+                    onClose={() => setCharacterEditModal(null)}
+                    onSave={handleCharacterEditGenerate}
+                />
+            )}
+            {locationEditModal && (
+                <LocationEditModal
+                    mode="asset-hub"
+                    locationId={locationEditModal.locationId}
+                    locationName={locationEditModal.locationName}
+                    summary={locationEditModal.summary}
+                    imageIndex={locationEditModal.imageIndex}
+                    description={locationEditModal.description}
+                    onClose={() => setLocationEditModal(null)}
+                    onSave={handleLocationEditGenerate}
+                />
+            )}
+            {propEditModal && (
+                <PropEditModal
+                    mode="asset-hub"
+                    propId={propEditModal.propId}
+                    propName={propEditModal.propName}
+                    summary={propEditModal.summary}
+                    description={propEditModal.description}
+                    variantId={propEditModal.variantId}
+                    onClose={() => setPropEditModal(null)}
+                    onRefresh={refreshAssets}
+                />
+            )}
+            {showAddVoice && (
+                <VoiceCreationModal
+                    isOpen={showAddVoice}
+                    folderId={selectedFolderId}
+                    onClose={() => setShowAddVoice(false)}
+                    onSuccess={() => {
+                        setShowAddVoice(false)
+                        queryClient.invalidateQueries({ queryKey: queryKeys.globalAssets.voices() })
+                        refreshAssets()
+                    }}
+                />
+            )}
+            {voicePickerCharacterId && (
+                <VoicePickerDialog
+                    isOpen={!!voicePickerCharacterId}
+                    onClose={() => setVoicePickerCharacterId(null)}
+                    onSelect={handleVoiceSelect}
+                />
+            )}
+        </>
+    )
+
+    if (isTauri) {
+        return (
+            <AppShell projectName="" hidePropsPanel>
+                <DesktopAssetHub
+                    assets={assets}
+                    loading={loading}
+                    onAddCharacter={() => setShowAddCharacter(true)}
+                    onAddLocation={() => setShowAddLocation(true)}
+                    onAddProp={() => setShowAddProp(true)}
+                    onAddVoice={() => setShowAddVoice(true)}
+                    onImageClick={setPreviewImage}
+                />
+                {modals}
+            </AppShell>
+        )
+    }
+
+    return (
+        <div className="glass-page min-h-screen">
+            <Navbar />
+            {pageContent}
         </div>
     )
 }

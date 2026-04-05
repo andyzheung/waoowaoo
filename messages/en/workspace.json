@@ -38,5 +38,29 @@
     "before": "No models configured yet. Please go to",
     "link": "Settings Center",
     "after": "to configure models, or customize them in project settings after creation."
+  },
+  "stages": {
+    "config": "Config",
+    "script": "Script",
+    "assets": "Assets",
+    "text-storyboard": "Text Storyboard",
+    "storyboard": "Storyboard",
+    "video": "Video",
+    "voice": "Voice"
+  },
+  "untitledProject": "Untitled Project",
+  "nav": {
+    "home": "Home",
+    "workspace": "Workspace",
+    "assets": "Assets",
+    "settings": "Settings"
+  },
+  "expand": "Expand Sidebar",
+  "collapse": "Collapse Sidebar",
+  "props": {
+    "title": "Properties",
+    "close": "Close Panel",
+    "empty": "Nothing Selected",
+    "selectHint": "Select an element to view its properties"
   }
 }

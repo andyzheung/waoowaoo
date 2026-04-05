@@ -18,7 +18,10 @@ import {
     videoQueue,
     voiceQueue,
     textQueue,
+    IS_DESKTOP_MODE,
 } from './queues'
+import type { Queue } from 'bullmq'
+import type { TaskJobData } from './types'
 
 // ────────────────────── 常量 ──────────────────────
 
@@ -43,7 +46,18 @@ const MISSING_RECONCILE_GRACE_MS = 30_000
 
 type JobState = 'alive' | 'terminal' | 'missing'
 
-const ALL_QUEUES = [imageQueue, videoQueue, voiceQueue, textQueue]
+// 桌面模式下跳过 reconcile（没有 BullMQ）
+if (IS_DESKTOP_MODE) {
+  console.log('[Reconcile] Desktop mode: BullMQ reconciliation disabled')
+}
+
+const ALL_QUEUES: Queue<TaskJobData>[] = []
+if (!IS_DESKTOP_MODE) {
+  if (imageQueue) ALL_QUEUES.push(imageQueue)
+  if (videoQueue) ALL_QUEUES.push(videoQueue)
+  if (voiceQueue) ALL_QUEUES.push(voiceQueue)
+  if (textQueue) ALL_QUEUES.push(textQueue)
+}
 
 /**
  * 检查 BullMQ 中某个 Job 的真实状态。
